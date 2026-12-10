@@ -22,6 +22,9 @@ var (
 	ErrDataOperationInProgress = errors.New("cellular data operation is in progress")
 	ErrInvalidNetworkAPN       = errors.New("invalid cellular APN")
 	ErrUSSDSessionNotFound     = errors.New("ussd session not found or already closed")
+	// ErrOperatorScanInProgress reports that AT+COPS=? owns the modem. Some
+	// firmware cannot abort the scan and answers no AT port until it finishes.
+	ErrOperatorScanInProgress = errors.New("operator scan is in progress; the modem accepts no other commands until it finishes")
 )
 
 type NetworkRequest struct {

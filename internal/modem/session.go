@@ -227,7 +227,7 @@ func (session *Session) executeLocked(ctx context.Context, command string, paylo
 	if interactive {
 		minimum = max(minimum, 125*time.Second)
 	} else if strings.EqualFold(command, "AT+COPS=?") {
-		minimum = max(minimum, 150*time.Second)
+		minimum = max(minimum, OperatorScanTimeout)
 	}
 	session.recoveryDeadline = started.Add(minimum + 5*session.options.CommandTimeout)
 	// Cancellation releases the caller, not a partially written command.

@@ -15,6 +15,10 @@ var (
 	ErrPromptNotReceived   = errors.New("modem: command completed without a prompt")
 )
 
+// OperatorScanTimeout bounds AT+COPS=?. Quectel documents up to 180 s, and a
+// Baiwang QDC507 answered after about 170 s while searching for service.
+const OperatorScanTimeout = 240 * time.Second
+
 // PortRole describes the conventional role of a Quectel USB serial interface.
 // The role is a discovery hint; only a successful AT probe proves that a port is
 // usable.

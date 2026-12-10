@@ -237,6 +237,9 @@ export function OperatorSelectionDialog({ open, deviceId, scanBlockedReason = ""
         <div className="mb-4 text-xs leading-5 text-gray-500 dark:text-gray-400">
           {t("扫描结果只代表模组在当前位置实际收到的运营商信号，不代表模组支持的全部运营商；禁用网络表示当前 SIM 不允许注册。")}
         </div>
+        <div className="mb-4 text-xs leading-5 text-amber-700 dark:text-amber-300">
+          {t("扫描需要 1-4 分钟且无法中途停止；扫描结束前模组不响应其他操作（包括锁小区、短信和状态刷新），关闭此窗口也不会中止扫描。")}
+        </div>
         {registering ? (
           <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-700 dark:border-indigo-500/20 dark:bg-indigo-500/10 dark:text-indigo-300">
             <span className="flex items-center gap-2">
@@ -269,7 +272,7 @@ export function OperatorSelectionDialog({ open, deviceId, scanBlockedReason = ""
           </div>
         ) : scanning ? (
           <div className="flex flex-col items-center justify-center space-y-3 py-8 text-center text-gray-500">
-            <span>{t("正在搜索周围网络，这可能需要 1-3 分钟...")}</span>
+            <span>{t("正在搜索周围网络，这可能需要 1-4 分钟...")}</span>
           </div>
         ) : null}
       </div>

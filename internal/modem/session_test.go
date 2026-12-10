@@ -551,7 +551,7 @@ func TestSessionBoundsStaleResponseRecovery(t *testing.T) {
 		waitURC              bool
 	}{
 		{"original deadline", "AT", "", 20 * time.Second, 25 * time.Second, false},
-		{"scan with short caller", "AT+COPS=?", "", time.Second, 155 * time.Second, true},
+		{"scan with short caller", "AT+COPS=?", "", time.Second, OperatorScanTimeout + 5*time.Second, true},
 		{"prompt with short caller", "AT+CMGS=5", "", time.Second, 130 * time.Second, false},
 		{"unterminated tail", "AT", "OK\r\npartial", time.Second, 5 * time.Second, true},
 	} {

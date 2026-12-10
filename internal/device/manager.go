@@ -159,6 +159,7 @@ type managedDevice struct {
 	remoteprocGeneration uint64
 	resetATProfileOnLock bool
 	simPIN               string
+	scanning             bool // AT+COPS=? owns the modem; protected by Manager.mu
 }
 
 func NewManager(options Options) (*Manager, error) {
@@ -182,8 +183,8 @@ func NewManager(options Options) (*Manager, error) {
 		options.SMSTimeout = 125 * time.Second
 	}
 	if options.ScanTimeout <= 0 {
-		// AT+COPS=? can take well over a minute while the modem sweeps every band.
-		options.ScanTimeout = 150 * time.Second
+		// AT+COPS=? can take minutes while the modem sweeps every band.
+		options.ScanTimeout = modem.OperatorScanTimeout
 	}
 	if options.CardReaders == nil {
 		options.CardReaders = pcsc.New()
@@ -628,6 +629,11 @@ func (manager *Manager) lookup(id string) (*managedDevice, error) {
 	state := manager.devices[id]
 	if state == nil || !state.discovered {
 		return nil, ErrNotFound
+	}
+	// Fail fast instead of queueing modem work behind a scan that holds opMu
+	// for minutes.
+	if state.scanning {
+		return nil, ErrOperatorScanInProgress
 	}
 	return state, nil
 }

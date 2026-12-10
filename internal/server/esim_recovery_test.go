@@ -223,6 +223,7 @@ func TestRecoveryErrorsDescribeBusyAndUnavailableDevices(t *testing.T) {
 		code   string
 	}{
 		{device.ErrESIMRecovering, http.StatusConflict, "esim_recovering"},
+		{device.ErrOperatorScanInProgress, http.StatusConflict, "operator_scan_in_progress"},
 		{remoteproc.ErrUnavailable, http.StatusServiceUnavailable, "modem_unavailable"},
 	} {
 		w := httptest.NewRecorder()

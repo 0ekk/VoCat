@@ -25,8 +25,10 @@ type OperatorScanResult struct {
 }
 
 // ScanOperators runs the current AT profile's network scan command. Scans can
-// take tens of seconds, so it uses the manager's scan timeout rather than the
-// normal command timeout and remains abortable through the caller's context.
+// take minutes, so it uses the manager's scan timeout rather than the normal
+// command timeout. The modem keeps scanning after the caller leaves, and some
+// firmware cannot abort AT+COPS=?, so the scan always runs to completion while
+// other operations fail fast with ErrOperatorScanInProgress.
 func (manager *Manager) ScanOperators(
 	ctx context.Context,
 	id string,
@@ -40,6 +42,8 @@ func (manager *Manager) ScanOperators(
 	if err := manager.validateActive(id, state); err != nil {
 		return OperatorScanResult{}, err
 	}
+	manager.setScanning(state, true)
+	defer manager.setScanning(state, false)
 	candidate := manager.candidateFor(state)
 	profile := operatorProfileForState(state, candidate)
 	client, err := manager.clientLocked(ctx, state, candidate)
@@ -47,7 +51,7 @@ func (manager *Manager) ScanOperators(
 		manager.setResult(id, state, nil, err)
 		return OperatorScanResult{}, err
 	}
-	scanContext, cancel := manager.withTimeout(ctx, manager.scanTimeout)
+	scanContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), manager.scanTimeout)
 	defer cancel()
 	response, err := client.Execute(scanContext, profile.ScanCommand())
 	if err != nil {
@@ -60,6 +64,12 @@ func (manager *Manager) ScanOperators(
 	}
 	manager.setResult(id, state, nil, nil)
 	return result, nil
+}
+
+func (manager *Manager) setScanning(state *managedDevice, scanning bool) {
+	manager.mu.Lock()
+	state.scanning = scanning
+	manager.mu.Unlock()
 }
 
 // parseOperatorScan parses the +COPS: list returned by AT+COPS=?. Each entry is

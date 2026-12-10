@@ -1830,6 +1830,8 @@ func (s *Server) writeDeviceError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusServiceUnavailable, "device_manager_not_started", "device manager is not started")
 	case errors.Is(err, device.ErrESIMRecovering):
 		writeError(w, http.StatusConflict, "esim_recovering", "eSIM profile switching or recovery is still in progress; wait before retrying")
+	case errors.Is(err, device.ErrOperatorScanInProgress):
+		writeError(w, http.StatusConflict, "operator_scan_in_progress", "an operator scan is running and cannot be stopped; the modem accepts no other commands until it finishes (up to 4 minutes)")
 	case errors.Is(err, remoteproc.ErrUnavailable):
 		writeError(w, http.StatusServiceUnavailable, "modem_unavailable", "the modem remote processor is unavailable; restore the modem before retrying")
 	case errors.Is(err, device.ErrNoATPort):

@@ -1575,7 +1575,8 @@ func pollDeviceSnapshots(
 				snapshot, refreshErr := manager.Refresh(refreshContext, entry.ID)
 				cancelRefresh()
 				if refreshErr != nil && ctx.Err() == nil {
-					if errors.Is(refreshErr, device.ErrESIMRecovering) || errors.Is(refreshErr, remoteproc.ErrUnavailable) {
+					if errors.Is(refreshErr, device.ErrESIMRecovering) || errors.Is(refreshErr, device.ErrOperatorScanInProgress) ||
+						errors.Is(refreshErr, remoteproc.ErrUnavailable) {
 						logger.Debug("modem snapshot refresh deferred", "device_id", entry.ID, "error", refreshErr)
 					} else {
 						logger.Warn("modem snapshot refresh failed", "device_id", entry.ID, "error", refreshErr)

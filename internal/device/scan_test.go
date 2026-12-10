@@ -166,6 +166,67 @@ func TestScanOperatorsCancellationDoesNotChangeSelection(t *testing.T) {
 	}
 }
 
+// gatedOperatorScanClient models firmware that cannot abort AT+COPS=?: the
+// scan answers only on release, unless the caller's context ends first.
+type gatedOperatorScanClient struct {
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (client *gatedOperatorScanClient) Execute(ctx context.Context, command string) (modem.Response, error) {
+	if command != "AT+COPS=?" {
+		return okResponse(), nil
+	}
+	close(client.entered)
+	select {
+	case <-client.release:
+		return okResponse(`+COPS: (1,"Test","Test","00101",7)`), nil
+	case <-ctx.Done():
+		return modem.Response{}, ctx.Err()
+	}
+}
+
+func (*gatedOperatorScanClient) WaitURC(context.Context, func(string) bool) (string, error) {
+	return "", errors.New("unexpected URC wait")
+}
+
+func (*gatedOperatorScanClient) Close() error { return nil }
+
+// A scan the caller abandons keeps the modem until it answers, and other
+// operations fail fast instead of timing out behind it.
+func TestOperatorScanOwnsModemAfterCallerLeaves(t *testing.T) {
+	client := &gatedOperatorScanClient{entered: make(chan struct{}), release: make(chan struct{})}
+	manager, id := newStartedTestManager(t, client)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		_, err := manager.ScanOperators(ctx, id)
+		done <- err
+	}()
+	<-client.entered
+	cancel()
+
+	if _, err := manager.ExecuteAT(context.Background(), id, "AT"); !errors.Is(err, ErrOperatorScanInProgress) {
+		t.Fatalf("ExecuteAT during scan = %v, want ErrOperatorScanInProgress", err)
+	}
+	if _, err := manager.ScanOperators(context.Background(), id); !errors.Is(err, ErrOperatorScanInProgress) {
+		t.Fatalf("second scan = %v, want ErrOperatorScanInProgress", err)
+	}
+	select {
+	case err := <-done:
+		t.Fatalf("scan returned before the modem answered: %v", err)
+	default:
+	}
+
+	close(client.release)
+	if err := <-done; err != nil {
+		t.Fatalf("ScanOperators: %v", err)
+	}
+	if _, err := manager.ExecuteAT(context.Background(), id, "AT"); err != nil {
+		t.Fatalf("ExecuteAT after scan: %v", err)
+	}
+}
+
 func TestParseOperatorScanNormalizesMainlandCarrierNamesByPLMN(t *testing.T) {
 	response := modem.Response{Lines: []string{
 		`+COPS: (1,"CMCC","CMCC","46000",7),(1,"wrong modem name","CU","46001",7),(1,"","CT","46011",7),(1,"CBN","CBN","46015",7)`,
