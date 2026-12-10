@@ -52,7 +52,7 @@ func newPCSCMappingServer(t *testing.T, entries []device.Device) (*Server, store
 		t.Fatal(err)
 	}
 	return &Server{
-		store: database, logger: regionTestLogger(), devices: pcscMappingDevices{entries: entries},
+		store: database, logger: testLogger(), devices: pcscMappingDevices{entries: entries},
 		vowifi: &fakeVoWiFiController{state: vowifi.State{
 			DeviceID: config.ID, ICCID: "8944100000000000001", Enabled: true, Active: true,
 			SIMReady: true, TunnelReady: true, IMSReady: true, SMSReady: true, Phase: vowifi.PhaseSMSReady,

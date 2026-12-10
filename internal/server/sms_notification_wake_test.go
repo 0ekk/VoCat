@@ -33,7 +33,7 @@ func TestSMSNotificationDeliversStartupWindowArrival(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	server := &Server{store: database, logger: regionTestLogger()}
+	server := &Server{store: database, logger: testLogger()}
 	if err := database.UpsertNotificationSetting(ctx, store.NotificationSetting{
 		Channel:         "webhook",
 		Enabled:         true,

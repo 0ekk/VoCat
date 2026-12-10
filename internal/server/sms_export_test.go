@@ -27,7 +27,7 @@ func newSMSExportTestServer(t *testing.T) *Server {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	return &Server{store: database, logger: regionTestLogger()}
+	return &Server{store: database, logger: testLogger()}
 }
 
 func saveSMSExportTestMessage(t *testing.T, s *Server, m store.SMSMessage) store.SMSMessage {

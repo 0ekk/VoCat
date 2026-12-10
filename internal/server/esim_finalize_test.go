@@ -62,7 +62,7 @@ func TestESIMSwitchFinalizesAfterClientDisconnect(t *testing.T) {
 			controller := &disconnectingESIMController{disconnect: disconnect}
 			wifi := &fakeEsimVoWiFiController{enabled: tc.oldWiFi}
 			server := &Server{store: db, devices: controller, vowifi: wifi,
-				logger: regionTestLogger(), maxRequestBodyBytes: 4096}
+				logger: testLogger(), maxRequestBodyBytes: 4096}
 			request := httptest.NewRequest(http.MethodPost, "/esim/actions/switch",
 				strings.NewReader(`{"iccid":"`+targetICCID+`"}`)).WithContext(ctx)
 			recorder := httptest.NewRecorder()

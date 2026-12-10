@@ -228,7 +228,7 @@ func TestSMSNotificationRetryKeepsReceivingProfile(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	server := &Server{store: database, logger: regionTestLogger()}
+	server := &Server{store: database, logger: testLogger()}
 	if err := database.UpsertDevice(ctx, store.Device{ID: "device-1", Name: "EC20"}); err != nil {
 		t.Fatal(err)
 	}

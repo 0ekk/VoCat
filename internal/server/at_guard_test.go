@@ -99,7 +99,7 @@ func TestHandleATSurfacesCommandErrorAsResponse(t *testing.T) {
 			}
 		},
 	}
-	server := &Server{devices: controller, logger: regionTestLogger(), maxRequestBodyBytes: 1 << 20}
+	server := &Server{devices: controller, logger: testLogger(), maxRequestBodyBytes: 1 << 20}
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(
 		http.MethodPost,
@@ -126,7 +126,7 @@ func TestHandleATMapsNonCommandErrorTo502(t *testing.T) {
 		entry: device.Device{ID: "dev1"},
 		atErr: errors.New("transport wedged"),
 	}
-	server := &Server{devices: controller, logger: regionTestLogger(), maxRequestBodyBytes: 1 << 20}
+	server := &Server{devices: controller, logger: testLogger(), maxRequestBodyBytes: 1 << 20}
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(
 		http.MethodPost,

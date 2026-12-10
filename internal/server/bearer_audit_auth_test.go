@@ -42,7 +42,7 @@ func TestAuditReadOnlyTokenCannotInjectCallAudio(t *testing.T) {
 		t.Fatal(err)
 	}
 	media := &auditAuthCallMedia{written: make(chan []int16, 1)}
-	server := &Server{auth: service, store: database, logger: regionTestLogger(),
+	server := &Server{auth: service, store: database, logger: testLogger(),
 		vowifi: &auditAuthVoWiFi{fakeVoWiFiController: fakeVoWiFiController{state: vowifi.State{IMSReady: true}}, media: media}}
 	httpServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		authenticated, ok := server.requireBearer(w, r)

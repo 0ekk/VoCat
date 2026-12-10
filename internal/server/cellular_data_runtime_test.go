@@ -225,7 +225,7 @@ func TestCellularDataMonitorReconnectsAfterTwoControlPlaneFailures(t *testing.T)
 		}},
 		status: device.NetworkStatus{Backend: "qmi", Interface: "wwan0", Detail: "QMI packet data session is disconnected"},
 	}
-	server := &Server{store: database, devices: controller, logger: regionTestLogger()}
+	server := &Server{store: database, devices: controller, logger: testLogger()}
 	runtime := server.cellularDataRuntime()
 	runtime.start(ctx)
 	initial := runtime.request("physical-1", "physical-1", device.NetworkRequest{Enabled: true, Backend: "qmi", APN: "internet", IPVersion: "IPV4V6"})
@@ -275,7 +275,7 @@ func TestCellularDataMonitorRecoversATBackendAfterRepeatedFailures(t *testing.T)
 			Detail: "AT host data lease is not established",
 		},
 	}
-	server := &Server{store: database, devices: controller, logger: regionTestLogger()}
+	server := &Server{store: database, devices: controller, logger: testLogger()}
 	runtime := server.cellularDataRuntime()
 	runtime.start(ctx)
 	initial := runtime.request("physical-1", "physical-1", device.NetworkRequest{Enabled: true, Backend: "at"})
@@ -342,7 +342,7 @@ func TestCellularDataEventMonitorReconnectsImmediately(t *testing.T) {
 		status: device.NetworkStatus{Backend: "qmi", Interface: "wwan0", Detail: "QMI packet data session is disconnected"},
 		events: qmiEvents,
 	}
-	server := &Server{store: database, devices: controller, logger: regionTestLogger()}
+	server := &Server{store: database, devices: controller, logger: testLogger()}
 	runtime := server.cellularDataRuntime()
 	runtime.start(ctx)
 	initial := runtime.request("physical-1", "physical-1", device.NetworkRequest{Enabled: true, Backend: "qmi", APN: "internet", IPVersion: "IPV4V6"})
@@ -388,7 +388,7 @@ func TestCellularDataLifecycleMonitorClosesRemovedPhysicalSession(t *testing.T) 
 		}},
 		lifecycle: lifecycle,
 	}
-	server := &Server{store: database, devices: controller, logger: regionTestLogger()}
+	server := &Server{store: database, devices: controller, logger: testLogger()}
 	runtime := server.cellularDataRuntime()
 	runtime.start(ctx)
 	initial := runtime.requestWithIdentity("physical-1", "physical-1", device.NetworkRequest{Enabled: true, Backend: "qmi"}, "89441000000000000001")

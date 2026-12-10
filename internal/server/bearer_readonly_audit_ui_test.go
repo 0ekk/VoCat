@@ -38,7 +38,7 @@ func TestReadOnlyBearerRejectsMutatingGETRoutesBeforeHardware(t *testing.T) {
 	controller := &readonlyGETAuditController{fakeDeviceController: fakeDeviceController{entry: device.Device{
 		ID: "dev1", Discovered: true, Snapshot: &device.Snapshot{IMEI: "867394042309830", IMSI: "234150000000001"},
 	}}}
-	s := &Server{auth: authentication, store: database, devices: controller, logger: regionTestLogger()}
+	s := &Server{auth: authentication, store: database, devices: controller, logger: testLogger()}
 	for _, path := range []string{
 		"/api/devices/dev1/esim/actions/download?smdp=example.test&matching_id=test",
 		"/api/devices/dev1/operator_selection/scan",
@@ -75,7 +75,7 @@ func TestReadWriteBearerRetainsLegacyMutatingGETRoutes(t *testing.T) {
 	controller := &readonlyGETAuditController{fakeDeviceController: fakeDeviceController{entry: device.Device{
 		ID: "dev1", Discovered: true, Snapshot: &device.Snapshot{IMEI: "867394042309830", IMSI: "234150000000001"},
 	}}}
-	s := &Server{auth: authentication, store: database, devices: controller, logger: regionTestLogger()}
+	s := &Server{auth: authentication, store: database, devices: controller, logger: testLogger()}
 	for _, path := range []string{
 		"/api/devices/dev1/esim/actions/download?smdp=example.test&matching_id=test",
 		"/api/devices/dev1/operator_selection/scan",

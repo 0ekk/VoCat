@@ -66,7 +66,7 @@ func TestCellularRegistrationTaskExecution(t *testing.T) {
 		{name: "cannot stop data", registration: 1, timeout: 10 * time.Second, stopErr: errors.New("stop failed"), wantErr: "stop cellular data before registration"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			s := blockedRegionServer(t, "310260123456789")
+			s := newIMSITestServer(t, "310260123456789")
 			s.vowifi = nil
 			controller := &registrationTaskController{registration: tc.registration, stopErr: tc.stopErr,
 				fakeDeviceController: fakeDeviceController{entry: device.Device{ID: "dev1", Discovered: true, Snapshot: &device.Snapshot{ICCID: "test-card"}}},
@@ -115,7 +115,7 @@ func TestCellularRegistrationTaskExecution(t *testing.T) {
 }
 
 func TestCellularRegistrationTaskValidation(t *testing.T) {
-	s := blockedRegionServer(t, "310260123456789")
+	s := newIMSITestServer(t, "310260123456789")
 	for _, tc := range []struct {
 		deviceType, environment string
 		wantError               bool

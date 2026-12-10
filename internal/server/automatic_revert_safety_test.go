@@ -63,7 +63,7 @@ func (c *unsafeRevertController) WaitESIMRecovery(context.Context, string) error
 }
 
 func TestAutomaticTaskRestoresOriginalAfterUncertainForwardSwitch(t *testing.T) {
-	s := blockedRegionServer(t, "310260123456789")
+	s := newIMSITestServer(t, "310260123456789")
 	s.vowifi = nil
 	ctrl := &unsafeRevertController{
 		failForward: true,
@@ -94,7 +94,7 @@ func TestAutomaticTaskRestoresOriginalAfterUncertainForwardSwitch(t *testing.T) 
 }
 
 func TestAutomaticTaskDoesNotSwitchWithoutOriginalICCID(t *testing.T) {
-	s := blockedRegionServer(t, "310260123456789")
+	s := newIMSITestServer(t, "310260123456789")
 	ctrl := &revertTestController{fakeDeviceController: fakeDeviceController{entry: device.Device{
 		ID: "dev1", Discovered: true, Snapshot: &device.Snapshot{},
 	}}}
@@ -113,7 +113,7 @@ func TestAutomaticTaskDoesNotSwitchWithoutOriginalICCID(t *testing.T) {
 }
 
 func TestAutomaticTaskDoesNotSwitchWithoutOriginalProfileList(t *testing.T) {
-	s := blockedRegionServer(t, "310260123456789")
+	s := newIMSITestServer(t, "310260123456789")
 	ctrl := &unsafeRevertController{failList: true, revertTestController: revertTestController{
 		currentICCID: "card-initial",
 		fakeDeviceController: fakeDeviceController{entry: device.Device{
@@ -148,7 +148,7 @@ func TestAutomaticTaskUnsafeRevertStopsRetries(t *testing.T) {
 		{name: "revert radio transition failed", failFlight: true, registration: 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			s := blockedRegionServer(t, "310260123456789")
+			s := newIMSITestServer(t, "310260123456789")
 			s.vowifi = nil
 			ctrl := &unsafeRevertController{
 				failSwitch: tc.failSwitch, wrongCard: tc.wrongCard, failFlight: tc.failFlight,

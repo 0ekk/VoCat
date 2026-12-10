@@ -68,7 +68,7 @@ func TestCellularRegistrationDisablesDataBeforeProfileSwitch(t *testing.T) {
 		{name: "switch fails", switchErr: errors.New("switch rejected"), wantError: "switch rejected", wantSwitch: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			s := blockedRegionServer(t, "310260123456789")
+			s := newIMSITestServer(t, "310260123456789")
 			c := &registrationSwitchController{server: s, switchErr: tc.switchErr, registrationTaskController: registrationTaskController{stopErr: tc.stopErr, fakeDeviceController: fakeDeviceController{entry: device.Device{ID: "dev1", Discovered: true, Snapshot: &device.Snapshot{ICCID: "old-card"}}}}}
 			s.devices = c
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

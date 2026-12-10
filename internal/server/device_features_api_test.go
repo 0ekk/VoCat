@@ -345,7 +345,7 @@ func TestFindDiscoveredDevicePrefersPhysicalIdentityOverSerialAlias(t *testing.T
 
 func TestHandleOperatorScanReturnsOperators(t *testing.T) {
 	server := &Server{
-		logger: regionTestLogger(),
+		logger: testLogger(),
 		devices: fakeDeviceController{scanResult: device.OperatorScanResult{
 			Status: "complete",
 			Operators: []device.ScannedOperator{
@@ -375,7 +375,7 @@ func TestHandleOperatorScanReturnsOperators(t *testing.T) {
 
 func TestHandleOperatorScanStreamEmitsTerminalEvent(t *testing.T) {
 	server := &Server{
-		logger: regionTestLogger(),
+		logger: testLogger(),
 		devices: fakeDeviceController{scanResult: device.OperatorScanResult{
 			Status:    "complete",
 			Operators: []device.ScannedOperator{{Status: "current", Name: "CMCC", Numeric: "46000"}},
@@ -394,7 +394,7 @@ func TestHandleOperatorScanStreamEmitsTerminalEvent(t *testing.T) {
 
 func TestHandleUSSDContinueAndCancel(t *testing.T) {
 	server := &Server{
-		logger:              regionTestLogger(),
+		logger:              testLogger(),
 		maxRequestBodyBytes: 4096,
 		devices: fakeDeviceController{ussdResult: device.USSDResult{
 			Status: "awaiting_input", Text: "Main menu", SessionID: "abc123", Continueable: true,
@@ -423,7 +423,7 @@ func TestHandleUSSDContinueAndCancel(t *testing.T) {
 }
 
 func TestHandleUSSDContinueRequiresSession(t *testing.T) {
-	server := &Server{logger: regionTestLogger(), maxRequestBodyBytes: 4096, devices: fakeDeviceController{}}
+	server := &Server{logger: testLogger(), maxRequestBodyBytes: 4096, devices: fakeDeviceController{}}
 	request := httptest.NewRequest(http.MethodPost, "/continue", strings.NewReader(`{"input":"1"}`))
 	request.Header.Set("Content-Type", "application/json")
 	recorder := httptest.NewRecorder()
@@ -487,7 +487,7 @@ func TestHandleUSSDRoutesOverIMSWhenReady(t *testing.T) {
 	}
 	devices := fakeDeviceController{ussdResult: device.USSDResult{Status: "final", Text: "cellular"}}
 	server := &Server{
-		logger:              regionTestLogger(),
+		logger:              testLogger(),
 		maxRequestBodyBytes: 4096,
 		devices:             devices,
 		vowifi:              controller,
@@ -515,7 +515,7 @@ func TestHandleUSSDRejectsUnreadyIMSWithoutCellularFallback(t *testing.T) {
 	}
 	devices := fakeDeviceController{ussdResult: device.USSDResult{Status: "final", Text: "cellular"}}
 	server := &Server{
-		logger:              regionTestLogger(),
+		logger:              testLogger(),
 		maxRequestBodyBytes: 4096,
 		devices:             devices,
 		vowifi:              controller,
@@ -549,7 +549,7 @@ func TestHandleUSSDContinueUsesIMSForUSSIPersistedSession(t *testing.T) {
 		sendResult:           vowifi.USSISubmitResult{Status: "awaiting_input", Text: "Sub-menu"},
 	}
 	server := &Server{
-		logger:              regionTestLogger(),
+		logger:              testLogger(),
 		maxRequestBodyBytes: 4096,
 		store:               database,
 		vowifi:              controller,
@@ -574,7 +574,7 @@ func TestHandleUSSDContinueUsesIMSForUSSIPersistedSession(t *testing.T) {
 
 func TestHandleUSSDCancelDropsUSSIPersistedSession(t *testing.T) {
 	server := &Server{
-		logger:              regionTestLogger(),
+		logger:              testLogger(),
 		maxRequestBodyBytes: 4096,
 		vowifi:              &fakeUSSIController{},
 	}
@@ -602,7 +602,7 @@ func TestHandleCardPoliciesListsAll(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	server := &Server{store: database, logger: regionTestLogger()}
+	server := &Server{store: database, logger: testLogger()}
 	recorder := httptest.NewRecorder()
 	server.handleCardPolicies(recorder, httptest.NewRequest(http.MethodGet, "/api/cards/policies", nil))
 	if recorder.Code != http.StatusOK {
@@ -620,7 +620,7 @@ func TestHandleCardPoliciesListsAll(t *testing.T) {
 }
 
 func TestHandleESIMShapes(t *testing.T) {
-	server := &Server{logger: regionTestLogger()}
+	server := &Server{logger: testLogger()}
 
 	overview := httptest.NewRecorder()
 	server.handleESIM(overview, httptest.NewRequest(http.MethodGet, "/esim", nil), []string{}, "dev1", false)
@@ -681,7 +681,7 @@ func TestHandleESIMShapes(t *testing.T) {
 		t.Fatal(err)
 	}
 	controller := &esimAIDCaptureController{}
-	present := &Server{store: database, logger: regionTestLogger(), maxRequestBodyBytes: 4096, devices: controller}
+	present := &Server{store: database, logger: testLogger(), maxRequestBodyBytes: 4096, devices: controller}
 	swOK := httptest.NewRecorder()
 	swReq := httptest.NewRequest(http.MethodPost, "/esim/actions/switch", strings.NewReader(`{"iccid":"8900000000000000001","aidHex":"A0000005591010FFFFFFFF8900000177"}`))
 	swReq.Header.Set("Content-Type", "application/json")
@@ -732,7 +732,7 @@ func TestHandleESIMShapes(t *testing.T) {
 	}
 	failServerCellular := &Server{
 		store:               failDatabaseCellular,
-		logger:              regionTestLogger(),
+		logger:              testLogger(),
 		maxRequestBodyBytes: 4096,
 		devices:             flightRecorderCellular,
 	}
@@ -773,7 +773,7 @@ func TestHandleESIMShapes(t *testing.T) {
 	vowifiRecorder := &fakeEsimVoWiFiController{enabled: true}
 	failServerVoWiFi := &Server{
 		store:               failDatabaseVoWiFi,
-		logger:              regionTestLogger(),
+		logger:              testLogger(),
 		maxRequestBodyBytes: 4096,
 		devices:             flightRecorderVoWiFi,
 		vowifi:              vowifiRecorder,
@@ -857,7 +857,7 @@ func TestHandleESIMNotificationsListAndRetry(t *testing.T) {
 		AIDHex:         "A0000005591010FFFFFFFF8900000100",
 		CanRetry:       true,
 	}}}
-	server := &Server{logger: regionTestLogger(), devices: controller}
+	server := &Server{logger: testLogger(), devices: controller}
 
 	list := httptest.NewRecorder()
 	server.handleESIM(list, httptest.NewRequest(http.MethodGet, "/esim/notifications", nil), []string{"notifications"}, "dev1", true)
@@ -887,7 +887,7 @@ func TestHandleESIMNotificationsListAndRetry(t *testing.T) {
 
 func TestHandleFixUSBNet(t *testing.T) {
 	server := &Server{
-		logger:              regionTestLogger(),
+		logger:              testLogger(),
 		maxRequestBodyBytes: 4096,
 		devices:             fakeDeviceController{usbNetMode: device.USBNetMode{Mode: 0, Name: "QMI"}},
 	}
@@ -904,7 +904,7 @@ func TestHandleFixUSBNet(t *testing.T) {
 }
 
 func TestHandleUpdateApplyIsSafeNoop(t *testing.T) {
-	server := &Server{logger: regionTestLogger()}
+	server := &Server{logger: testLogger()}
 	recorder := httptest.NewRecorder()
 	server.handleUpdateApply(recorder, httptest.NewRequest(http.MethodPost, "/apply", nil))
 	if recorder.Code != http.StatusOK {
@@ -917,7 +917,7 @@ func TestHandleUpdateApplyIsSafeNoop(t *testing.T) {
 
 func TestHandleUpdateCheckUsesTrustedRepository(t *testing.T) {
 	server := &Server{
-		logger:           regionTestLogger(),
+		logger:           testLogger(),
 		updateRepository: update.DefaultRepository,
 		updateCheck: func(_ context.Context, repo, token, current string) (update.CheckResult, error) {
 			if repo != update.DefaultRepository || token != "token" || current == "" {
@@ -962,7 +962,7 @@ func TestHandleUpdateApplyInstallsFromTrustedRepository(t *testing.T) {
 	}
 	server := &Server{
 		store:            database,
-		logger:           regionTestLogger(),
+		logger:           testLogger(),
 		updateRepository: update.DefaultRepository,
 		updateApply: func(_ context.Context, _ *slog.Logger, options update.Options, restart bool) (update.CheckResult, error) {
 			if options.Repo != update.DefaultRepository || restart {
@@ -995,7 +995,7 @@ func TestHandleUpdateApplyInstallsFromTrustedRepository(t *testing.T) {
 }
 
 func TestE911RequiresCarrierAuthentication(t *testing.T) {
-	server := &Server{logger: regionTestLogger(), e911Sessions: newE911SessionManager()}
+	server := &Server{logger: testLogger(), e911Sessions: newE911SessionManager()}
 	recorder := httptest.NewRecorder()
 	server.handleE911(recorder, httptest.NewRequest(http.MethodPost, "/e911", nil), store.Device{ID: "dev1"}, nil)
 	if recorder.Code != http.StatusServiceUnavailable {
@@ -1103,7 +1103,7 @@ func TestHandleOverviewStreamReflectsConfigChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	server := &Server{store: database, logger: regionTestLogger(), developerEnabled: true}
+	server := &Server{store: database, logger: testLogger(), developerEnabled: true}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/stream", func(w http.ResponseWriter, r *http.Request) {
 		config, err := database.Device(r.Context(), "dev1")
@@ -1183,14 +1183,14 @@ func TestHandleCellularDataRejectsDisableWhileExportProxyActive(t *testing.T) {
 	if err := database.UpsertAppSetting(ctx, store.AppSetting{Key: exportproxy.SettingKey, Value: seeded, Sensitive: true}); err != nil {
 		t.Fatal(err)
 	}
-	proxyManager, err := exportproxy.New(ctx, database, regionTestLogger(), "")
+	proxyManager, err := exportproxy.New(ctx, database, testLogger(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = proxyManager.Close() })
 	server := &Server{
 		store:               database,
-		logger:              regionTestLogger(),
+		logger:              testLogger(),
 		developerEnabled:    true,
 		exportProxy:         proxyManager,
 		devices:             fakeDeviceController{},

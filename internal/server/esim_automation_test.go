@@ -73,7 +73,7 @@ func TestAutomationESIMSwitchCoordinatesLifecycleAndRestoresTargetPolicy(t *test
 		devices := &automationSwitchDevices{wifi: wifi, fakeDeviceController: fakeDeviceController{
 			entry: device.Device{ID: "dev1", Discovered: true, Snapshot: &device.Snapshot{ICCID: "old-card"}},
 		}}
-		s := &Server{store: db, devices: devices, vowifi: wifi, logger: regionTestLogger()}
+		s := &Server{store: db, devices: devices, vowifi: wifi, logger: testLogger()}
 		devices.server = s
 		if err := s.SwitchESIMProfile(ctx, "dev1", target, ""); err != nil {
 			t.Fatal(err)

@@ -56,7 +56,7 @@ func TestSyncModemSMSNormalizesDITOBacklogAndRescans(t *testing.T) {
 		OperatorCode: "23415",
 	}
 	server := &Server{
-		store: database, logger: regionTestLogger(),
+		store: database, logger: testLogger(),
 		devices: fakeDeviceController{
 			entry:       device.Device{ID: deviceID, Discovered: true, Snapshot: snapshot},
 			smsMessages: messages,

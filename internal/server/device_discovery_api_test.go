@@ -61,7 +61,7 @@ func TestDiscoveredDevicesPerformsFreshScanAndOmitsAbsentEntries(t *testing.T) {
 		},
 	}
 	server := &Server{
-		store: database, logger: regionTestLogger(),
+		store: database, logger: testLogger(),
 		maxRequestBodyBytes: 4096, devices: controller,
 	}
 	request := httptest.NewRequest(http.MethodGet, "/api/devices/discovered", nil)
@@ -109,7 +109,7 @@ func TestAddDevicePersistsConfigWhenInitialAirplaneModeIsTemporarilyUnavailable(
 		flightErr:            errors.New("AT port is temporarily busy"),
 	}
 	server := &Server{
-		store: database, logger: regionTestLogger(),
+		store: database, logger: testLogger(),
 		maxRequestBodyBytes: 4096, devices: controller,
 	}
 	body := `{"config":{"id":"ec20","name":"EC20","device_type":"pcie_ec20_ec25","usb_path":"/sys/bus/usb/devices/2-2","at_port":"/dev/ttyUSB2","control_device":"/dev/cdc-wdm0","interface":"wwan0","device_backend":"qmi","esim_transport":"qmi"}}`

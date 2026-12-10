@@ -41,7 +41,7 @@ func TestUncertainSwitchRestoresLiveCardPolicyInsteadOfOldWiFiIntent(t *testing.
 			}
 			controller := &failedSwitchRecoveryController{liveSnapshot: device.Snapshot{ICCID: tc.liveICCID}, refreshErr: tc.readErr}
 			wifi := &fakeEsimVoWiFiController{}
-			s := &Server{store: db, devices: controller, vowifi: wifi, logger: regionTestLogger()}
+			s := &Server{store: db, devices: controller, vowifi: wifi, logger: testLogger()}
 			s.restoreProfileSwitchFailureState(context.Background(), "dev1", "dev1")
 			config, err := db.Device(context.Background(), "dev1")
 			if err != nil {
@@ -113,7 +113,7 @@ func TestRejectedProfileSwitchPreservesRFOffPolicy(t *testing.T) {
 			if tc.liveICCID != "" {
 				controller.liveSnapshot.ICCID = tc.liveICCID
 			}
-			s := &Server{store: db, devices: controller, logger: regionTestLogger()}
+			s := &Server{store: db, devices: controller, logger: testLogger()}
 			s.restoreProfileSwitchFailureState(context.Background(), "dev1", "dev1")
 			if controller.lastFlightState != tc.wantFlight {
 				t.Fatalf("restored flight = %v, want %v", controller.lastFlightState, tc.wantFlight)

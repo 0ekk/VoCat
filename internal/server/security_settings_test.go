@@ -29,7 +29,7 @@ func TestParseAccessConfigValidation(t *testing.T) {
 }
 
 func TestAccessControlMiddleware(t *testing.T) {
-	server := &Server{logger: regionTestLogger()}
+	server := &Server{logger: testLogger()}
 	ok := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) })
 	handler := server.accessControl(ok)
 
@@ -120,7 +120,7 @@ func newSettingsTestServer(t *testing.T) *Server {
 	t.Cleanup(func() { _ = database.Close() })
 	return &Server{
 		store:               database,
-		logger:              regionTestLogger(),
+		logger:              testLogger(),
 		maxRequestBodyBytes: 4096,
 		access:              defaultAccessConfig(),
 	}

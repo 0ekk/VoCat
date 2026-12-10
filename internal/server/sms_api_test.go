@@ -145,7 +145,7 @@ func TestSyncModemSMSDoesNotRelabelStoredMessageAfterProfileSwitch(t *testing.T)
 		Direction: device.SMSDirectionReceived, From: "JETPAC", Text: "hello",
 		ServiceCenterTimestamp: &receivedAt, RawPDU: "001122334455",
 	}
-	server := &Server{store: database, logger: regionTestLogger()}
+	server := &Server{store: database, logger: testLogger()}
 	server.devices = fakeDeviceController{
 		entry: device.Device{ID: deviceID, Discovered: true, Snapshot: &device.Snapshot{
 			DeviceID: deviceID, IMEI: imei, ICCID: "iccid-a", IMSI: "imsi-a",
@@ -343,7 +343,7 @@ func TestSyncModemSMSSeparatesReusedConcatReferencesWithoutCursorChurn(t *testin
 		part(42, 1, "new-a "), part(47, 2, "new-b"),
 	}
 	server := &Server{
-		store: database, logger: regionTestLogger(),
+		store: database, logger: testLogger(),
 		devices: fakeDeviceController{
 			entry: device.Device{ID: deviceID, Discovered: true,
 				Snapshot: &device.Snapshot{DeviceID: deviceID, IMEI: imei, IMSI: "23433"}},
@@ -505,7 +505,7 @@ func TestSyncModemSMSClearsPersistedModemSlots(t *testing.T) {
 			Encoding: device.SMSEncodingGSM7PDU, ServiceCenterTimestamp: &receivedAt, RawPDU: "ME-hello",
 		}},
 	}
-	server := &Server{store: database, logger: regionTestLogger(), devices: controller}
+	server := &Server{store: database, logger: testLogger(), devices: controller}
 	server.syncModemSMS(ctx, deviceID)
 	controller.mu.Lock()
 	remaining := len(controller.storedMessages)
@@ -549,7 +549,7 @@ func TestSyncModemSMSKeepsModemSlotsWhenAutoClearDisabled(t *testing.T) {
 			Encoding: device.SMSEncodingGSM7PDU, ServiceCenterTimestamp: &receivedAt, RawPDU: "ME-hello",
 		}},
 	}
-	server := &Server{store: database, logger: regionTestLogger(), devices: controller}
+	server := &Server{store: database, logger: testLogger(), devices: controller}
 	server.syncModemSMS(ctx, deviceID)
 	controller.mu.Lock()
 	remaining := len(controller.storedMessages)
@@ -584,7 +584,7 @@ func TestSyncModemSMSPreservesUnknownSenderAndModemCopy(t *testing.T) {
 			Encoding: device.SMSEncodingGSM7PDU, RawPDU: "orphan",
 		}},
 	}
-	server := &Server{store: database, logger: regionTestLogger(), devices: controller}
+	server := &Server{store: database, logger: testLogger(), devices: controller}
 	server.syncModemSMS(ctx, deviceID)
 	controller.mu.Lock()
 	remaining := len(controller.storedMessages)
@@ -630,7 +630,7 @@ func TestSyncModemSMSKeepsUnmatchedDeliveryReports(t *testing.T) {
 			Encoding: device.SMSEncodingGSM7PDU, RawPDU: "report-unmatched",
 		}},
 	}
-	server := &Server{store: database, logger: regionTestLogger(), devices: controller}
+	server := &Server{store: database, logger: testLogger(), devices: controller}
 	server.syncModemSMS(ctx, deviceID)
 	controller.mu.Lock()
 	remaining := len(controller.storedMessages)
@@ -681,7 +681,7 @@ func TestSyncModemSMSClearsMatchedDeliveryReports(t *testing.T) {
 			Encoding: device.SMSEncodingGSM7PDU, RawPDU: "report-matched",
 		}},
 	}
-	server := &Server{store: database, logger: regionTestLogger(), devices: controller}
+	server := &Server{store: database, logger: testLogger(), devices: controller}
 	server.syncModemSMS(ctx, deviceID)
 	controller.mu.Lock()
 	remaining := len(controller.storedMessages)
@@ -699,7 +699,7 @@ func TestSMSSettingsAPITogglesAutoClear(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	server := &Server{store: database, logger: regionTestLogger(), maxRequestBodyBytes: 4096}
+	server := &Server{store: database, logger: testLogger(), maxRequestBodyBytes: 4096}
 	get := httptest.NewRecorder()
 	server.handleSMSSettings(get, httptest.NewRequest(http.MethodGet, "/api/settings/sms", nil))
 	if get.Code != http.StatusOK || !strings.Contains(get.Body.String(), `"auto_clear_modem_storage":true`) {
@@ -786,7 +786,7 @@ func TestHandleSMSSendEnforcesGlobalHourlyLimit(t *testing.T) {
 	}
 	server := &Server{
 		store:               database,
-		logger:              regionTestLogger(),
+		logger:              testLogger(),
 		maxRequestBodyBytes: 4096,
 		devices: fakeDeviceController{entry: device.Device{
 			ID:         "ec20_1",
@@ -853,7 +853,7 @@ func TestSMSSyncLoopScansModemOnArrivalEvent(t *testing.T) {
 		arrivals: make(chan struct{}, 1),
 		listed:   make(chan string, 4),
 	}
-	server := &Server{store: database, logger: regionTestLogger(), devices: controller}
+	server := &Server{store: database, logger: testLogger(), devices: controller}
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -910,7 +910,7 @@ func newMultipartSyncFixture(t *testing.T, stored ...device.SMSMessage) *multipa
 	}
 	return &multipartSyncFixture{
 		t: t, ctx: ctx, database: database, controller: controller,
-		server: &Server{store: database, logger: regionTestLogger(), devices: controller},
+		server: &Server{store: database, logger: testLogger(), devices: controller},
 	}
 }
 

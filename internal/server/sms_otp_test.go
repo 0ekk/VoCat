@@ -33,7 +33,7 @@ func TestSMSSettingsUnreadableOTPPolicy(t *testing.T) {
 	if err := database.UpsertAppSetting(ctx, policy); err != nil {
 		t.Fatal(err)
 	}
-	srv := &Server{store: database, logger: regionTestLogger(), maxRequestBodyBytes: 4096}
+	srv := &Server{store: database, logger: testLogger(), maxRequestBodyBytes: 4096}
 	get := httptest.NewRecorder()
 	srv.handleSMSSettings(get, httptest.NewRequest(http.MethodGet, "/api/settings/sms", nil))
 	var response struct {
@@ -66,7 +66,7 @@ func TestSMSSettingsOTPRetentionLifecycle(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = database.Close() })
 
-	srv := &Server{store: database, logger: regionTestLogger(), maxRequestBodyBytes: 4096}
+	srv := &Server{store: database, logger: testLogger(), maxRequestBodyBytes: 4096}
 
 	// Default GET reports auto_delete_otp_enabled=false and ttl=60.
 	getRec := httptest.NewRecorder()
@@ -174,7 +174,7 @@ func TestSMSSettingsRollBackMixedUpdateOnDatabaseFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	srv := &Server{store: database, logger: regionTestLogger(), maxRequestBodyBytes: 4096}
+	srv := &Server{store: database, logger: testLogger(), maxRequestBodyBytes: 4096}
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPut, "/api/settings/sms",
 		strings.NewReader(`{"auto_clear_modem_storage":false,"auto_delete_otp_enabled":true}`))
@@ -194,7 +194,7 @@ func TestSMSSettingsConcurrentOTPPartialUpdates(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = database.Close() })
-	srv := &Server{store: database, logger: regionTestLogger(), maxRequestBodyBytes: 4096}
+	srv := &Server{store: database, logger: testLogger(), maxRequestBodyBytes: 4096}
 
 	for range 10 {
 		reset := httptest.NewRecorder()

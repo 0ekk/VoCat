@@ -70,7 +70,7 @@ func TestUncertainSwitchKeepsMaintenanceUntilRecoveryActuallyEnds(t *testing.T) 
 			var release sync.Once
 			defer release.Do(func() { close(c.done) })
 			wifi := &automationSwitchWiFi{fakeEsimVoWiFiController: fakeEsimVoWiFiController{enabled: true}}
-			s := &Server{store: db, devices: c, vowifi: wifi, logger: regionTestLogger()}
+			s := &Server{store: db, devices: c, vowifi: wifi, logger: testLogger()}
 			result := make(chan error, 1)
 			go func() {
 				_, err := s.switchESIMProfile(context.Background(), "dev1", "dev1", "target", "")
@@ -138,7 +138,7 @@ func TestFailureRestorationKeepsMaintenanceUntilLivePolicyIsPrepared(t *testing.
 	var release sync.Once
 	defer release.Do(func() { close(c.allowRefresh) })
 	wifi := &automationSwitchWiFi{maintenance: true}
-	s := &Server{store: db, devices: c, vowifi: wifi, logger: regionTestLogger()}
+	s := &Server{store: db, devices: c, vowifi: wifi, logger: testLogger()}
 	finished := make(chan struct{})
 	go func() {
 		s.restoreProfileSwitchFailureState(context.Background(), "dev1", "dev1", func() { wifi.EndMaintenance("dev1") })
@@ -167,7 +167,7 @@ func TestRecoveryWaitTimeoutTransfersOwnershipUntilBackgroundCompletion(t *testi
 	c := &recoveringSwitchController{entered: make(chan struct{}, 2), done: make(chan struct{}), recoveryErr: errors.New("recovery failed")}
 	var release sync.Once
 	defer release.Do(func() { close(c.done) })
-	s := &Server{logger: regionTestLogger()}
+	s := &Server{logger: testLogger()}
 	s.smsSyncMu.Lock()
 	var ends atomic.Int32
 	ctx, cancel := context.WithCancel(context.Background())
@@ -216,7 +216,7 @@ func TestWaitingProfileTransitionHonorsCancellation(t *testing.T) {
 }
 
 func TestRecoveryErrorsDescribeBusyAndUnavailableDevices(t *testing.T) {
-	s := &Server{logger: regionTestLogger()}
+	s := &Server{logger: testLogger()}
 	for _, tc := range []struct {
 		err    error
 		status int

@@ -54,7 +54,7 @@ func TestCellLockAPI(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			controller := &cellLockTestController{target: &device.CellLockTarget{EARFCN: 1650, PCI: 0}, err: test.failure}
-			s := &Server{devices: controller, logger: regionTestLogger(), maxRequestBodyBytes: 4096}
+			s := &Server{devices: controller, logger: testLogger(), maxRequestBodyBytes: 4096}
 			response := httptest.NewRecorder()
 			request := httptest.NewRequest(test.method, test.path, strings.NewReader(test.body))
 			if test.path == "/cells" {

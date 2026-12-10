@@ -130,7 +130,7 @@ func TestCellularConnectedAutomaticallyDetectsPublicIP(t *testing.T) {
 	called := make(chan string, 1)
 	server := &Server{
 		store: database, developerEnabled: true, devices: controller,
-		logger: regionTestLogger(), publicIPs: make(map[string]cachedPublicIP),
+		logger: testLogger(), publicIPs: make(map[string]cachedPublicIP),
 		lookupPublicIP: func(_ context.Context, networkInterface string) (exportproxy.PublicIPInfo, error) {
 			called <- networkInterface
 			return exportproxy.PublicIPInfo{IP: "203.0.113.8", CountryCode: "GB"}, nil

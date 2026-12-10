@@ -57,7 +57,7 @@ func newUSSDRoutingServer(t *testing.T, enabled bool) (*Server, *recordingUSSDDe
 		expectedDeviceID:     config.ID,
 		sendResult:           vowifi.USSISubmitResult{Status: "awaiting_input", Text: "IMS menu", SessionID: "dialog-1", Continueable: true},
 	}
-	return &Server{logger: regionTestLogger(), maxRequestBodyBytes: 4096, store: db, devices: d, vowifi: ims}, d, ims
+	return &Server{logger: testLogger(), maxRequestBodyBytes: 4096, store: db, devices: d, vowifi: ims}, d, ims
 }
 
 func ussdHTTP(t *testing.T, s *Server, action, body string) *httptest.ResponseRecorder {

@@ -118,7 +118,7 @@ func (w *policyReconcileWiFi) RequestReconnect(string) (vowifi.State, error) {
 
 func newPolicyReconcileFixture(t *testing.T) (*cardPolicyReconciler, *policyReconcileDevices, *policyReconcileWiFi) {
 	t.Helper()
-	db := newRegionTestStore(t)
+	db := newTestStore(t)
 	if err := db.UpsertDevice(context.Background(), store.Device{
 		ID: "dev1", Name: "dev1", DeviceType: store.DeviceTypeWiFi410,
 		ATPort: "/dev/policy-test", APN: "current.apn",
@@ -142,7 +142,7 @@ func newPolicyReconcileFixture(t *testing.T) (*cardPolicyReconciler, *policyReco
 	}}
 	w := &policyReconcileWiFi{}
 	r := &cardPolicyReconciler{
-		logger: regionTestLogger(), database: db, devices: d, wifi: w,
+		logger: testLogger(), database: db, devices: d, wifi: w,
 		observedCards: make(map[string]string),
 	}
 	return r, d, w

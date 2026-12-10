@@ -38,7 +38,7 @@ func TestDeveloperSettingsUpdatesGlobalSMSLimit(t *testing.T) {
 	if err := database.UpsertAppSetting(ctx, store.AppSetting{Key: developer.EnabledSettingKey, Value: enabled}); err != nil {
 		t.Fatal(err)
 	}
-	server := &Server{store: database, developerEnabled: true, logger: regionTestLogger(), maxRequestBodyBytes: 4096}
+	server := &Server{store: database, developerEnabled: true, logger: testLogger(), maxRequestBodyBytes: 4096}
 	request := httptest.NewRequest(http.MethodPut, "/api/settings/developer", strings.NewReader(`{"sms_hourly_limit":17}`))
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
@@ -62,7 +62,7 @@ func TestDeveloperSettingsUpdatesAutoClearModemStorage(t *testing.T) {
 	if err := database.UpsertAppSetting(ctx, store.AppSetting{Key: developer.EnabledSettingKey, Value: enabled}); err != nil {
 		t.Fatal(err)
 	}
-	server := &Server{store: database, developerEnabled: true, logger: regionTestLogger(), maxRequestBodyBytes: 4096}
+	server := &Server{store: database, developerEnabled: true, logger: testLogger(), maxRequestBodyBytes: 4096}
 	request := httptest.NewRequest(http.MethodPut, "/api/settings/developer", strings.NewReader(`{"auto_clear_modem_storage":false}`))
 	request.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
