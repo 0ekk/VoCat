@@ -28,7 +28,7 @@ jobs:
 
       - name: Run tests on generated profiles
         run: |
-          go test -v ./internal/vowifi
+          go test -v ./internal/vowifi/...
 
       - name: Create Pull Request or commit updates
         uses: peter-evans/create-pull-request@v6

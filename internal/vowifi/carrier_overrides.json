@@ -39,6 +39,43 @@
       }
     },
     {
+      "id": "ipcc-ultramint-mobile-310026",
+      "match_any": [
+        { "home_plmns": ["310240"], "gid1_prefixes": ["4153"] },
+        { "home_plmns": ["310240"], "gid1_prefixes": ["6132"] },
+        { "home_plmns": ["310240"], "gid1_prefixes": ["354D"] },
+        { "home_plmns": ["310240"], "gid1_prefixes": ["364D"] },
+        { "home_plmns": ["310240"], "gid1_prefixes": ["756D"] },
+        { "home_plmns": ["310240"], "gid1_prefixes": ["4154"] },
+        { "home_plmns": ["310260"], "gid1_prefixes": ["4153"] },
+        { "home_plmns": ["310260"], "gid1_prefixes": ["6132"] },
+        { "home_plmns": ["310260"], "gid1_prefixes": ["354D"] },
+        { "home_plmns": ["310260"], "gid1_prefixes": ["364D"] },
+        { "home_plmns": ["310260"], "gid1_prefixes": ["756D"] },
+        { "home_plmns": ["310260"], "gid1_prefixes": ["4154"] }
+      ],
+      "route": {
+        "mcc": "310",
+        "mnc": "240"
+      },
+      "epdg": {
+        "hostname": "epdg.epc.mnc240.mcc310.pub.3gppnetwork.org"
+      },
+      "ike": {
+        "proposal": "modern"
+      },
+      "ims": {
+        "ipsec_encryption": "aes-cbc",
+        "register_options": {
+          "contact_extra_tags": [
+            "+g.3gpp.accesstype=\"wlan1\"",
+            "+g.3gpp.smsip-msisdnless",
+            "+g.3gpp.smsip-msisdn-less"
+          ]
+        }
+      }
+    },
+    {
       "id": "ipcc-ultramint-mobile-310260",
       "match_any": [
         { "home_plmns": ["310260"], "gid1_prefixes": ["4153"] },
@@ -63,6 +100,228 @@
             "+g.3gpp.smsip-msisdn-less"
           ]
         }
+      }
+    },
+    {
+      "id": "ipcc-dito-51566",
+      "match": {
+        "home_plmns": ["51566", "515066"],
+        "iccid_prefixes": ["896366"],
+        "spns": ["DITO"]
+      },
+      "match_any": [
+        {
+          "home_plmns": ["51566", "515066"],
+          "require_home_plmn": true,
+          "require_iccid": true,
+          "iccid_prefixes": ["896366"]
+        },
+        {
+          "home_plmns": ["51566", "515066", "20404"],
+          "imsi_prefixes": ["204047616"],
+          "require_iccid": true,
+          "iccid_prefixes": ["89636626"]
+        }
+      ],
+      "identity": {
+        "subscriber_imsi_rewrite": {
+          "from_prefix": "204047616",
+          "to_prefix": "515661015"
+        }
+      },
+      "route": {
+        "mcc": "515",
+        "mnc": "66"
+      },
+      "sms": {
+        "zero_scts_timezone": "Asia/Manila"
+      },
+      "epdg": {
+        "hostname": "epdg.epc.mnc066.mcc515.pub.3gppnetwork.org"
+      },
+      "ike": {
+        "proposal": "legacy-sha1-modp1024"
+      },
+      "ims": {
+        "ipsec_encryption": "aes-cbc"
+      }
+    },
+    {
+      "id": "ipcc-voxi-23415",
+      "match_any": [
+        { "home_plmns": ["23415"], "spns": ["VOXI"] },
+        { "home_plmns": ["23415"], "gid1_prefixes": ["4E"] }
+      ],
+      "route": {
+        "mcc": "234",
+        "mnc": "15"
+      },
+      "epdg": {
+        "hostname": "epdg.epc.mnc015.mcc234.pub.3gppnetwork.org"
+      },
+      "ike": {
+        "proposal": "modern"
+      },
+      "ims": {
+        "ipsec_encryption": "aes-cbc"
+      }
+    },
+    {
+      "id": "ipcc-smarty-23420",
+      "match_any": [
+        { "home_plmns": ["23420"], "spns": ["SMARTY"] },
+        { "home_plmns": ["23420"], "gid1_prefixes": ["534D41525459"] }
+      ],
+      "route": {
+        "mcc": "234",
+        "mnc": "20"
+      },
+      "epdg": {
+        "hostname": "epdg.epc.mnc020.mcc234.pub.3gppnetwork.org"
+      },
+      "ike": {
+        "proposal": "modern"
+      },
+      "ims": {
+        "ipsec_encryption": "aes-cbc"
+      }
+    },
+    {
+      "id": "ipcc-ctexcel-23433",
+      "match": {
+        "home_plmns": ["23433", "23430"],
+        "spns": ["CTExcel", "CTExcel UK", "China Telecom", "China Telecom UK"],
+        "iccid_prefixes": ["894430"]
+      },
+      "route": {
+        "mcc": "234",
+        "mnc": "33"
+      },
+      "epdg": {
+        "hostname": "epdg.epc.mnc033.mcc234.pub.3gppnetwork.org"
+      },
+      "ike": {
+        "proposal": "modern"
+      },
+      "ims": {
+        "dial_uri_scheme": "sip",
+        "user_eq_phone": true,
+        "ipsec_encryption": "aes-cbc"
+      }
+    },
+    {
+      "id": "ipcc-jersey-telecom-23450",
+      "match": {
+        "home_plmns": ["23450"]
+      },
+      "route": {
+        "mcc": "234",
+        "mnc": "50"
+      },
+      "epdg": {
+        "hostname": "epdg.epc.mnc050.mcc234.pub.3gppnetwork.org"
+      },
+      "ike": {
+        "proposal": "modern"
+      },
+      "ims": {
+        "ipsec_encryption": "aes-cbc"
+      }
+    },
+    {
+      "id": "ipcc-giffgaff-23410",
+      "match_any": [
+        { "home_plmns": ["23410"], "gid1_prefixes": ["508"] },
+        { "home_plmns": ["23410"], "spns": ["giffgaff"] }
+      ],
+      "route": {
+        "mcc": "234",
+        "mnc": "10"
+      },
+      "epdg": {
+        "hostname": "epdg.epc.mnc010.mcc234.pub.3gppnetwork.org"
+      },
+      "ike": {
+        "proposal": "modern"
+      },
+      "ims": {
+        "transport": "tcp",
+        "ipsec_encryption": "aes-cbc",
+        "pani_enabled": true,
+        "pani_country": "AUTO",
+        "user_agent": "iOS/18.6.2 iPhone",
+        "register_options": {
+          "contact_format": "gsma",
+          "contact_extra_tags": ["+g.3gpp.mid-call", "+g.3gpp.smsip"]
+        }
+      }
+    },
+    {
+      "id": "ipcc-hutchison-hk-45403",
+      "match": {
+        "home_plmns": ["45403", "45404"],
+        "require_iccid": true,
+        "iccid_prefixes": ["8985203"]
+      },
+      "epdg": {
+        "hostname": "wlan.three.com.hk"
+      },
+      "ike": {
+        "proposal": "modern"
+      },
+      "ims": {
+        "ipsec_mode": "optional",
+        "pani_enabled": true,
+        "pani_country": "AUTO"
+      }
+    },
+    {
+      "id": "ipcc-1global-23410",
+      "match_any": [
+        { "home_plmns": ["23410"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["45400"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["20408"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["20433"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["20404"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["23425"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["310300"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["45408"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["21427"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["26242"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["26033"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["50538"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["20809"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["20812"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["72455"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["27227"], "gid1_prefixes": ["547275554B3030656E"] },
+        { "home_plmns": ["90143", "90128"] },
+        { "spns": ["Truphone", "BetterRoaming", "1GLOBAL"] }
+      ],
+      "epdg": {
+        "hostname": "epdg.eps.truphone.net"
+      },
+      "ims": {
+        "ipsec_encryption": "aes-cbc"
+      }
+    },
+    {
+      "id": "ipcc-redpocket-310170",
+      "match_any": [
+        { "home_plmns": ["310170"], "gid1_prefixes": ["42"] },
+        { "home_plmns": ["310410"], "gid1_prefixes": ["42"] },
+        { "home_plmns": ["310280"], "gid1_prefixes": ["42"] },
+        { "home_plmns": ["310170", "310410", "310280"], "spns": ["Red Pocket", "RedPocket", "Red Pocket Mobile"] }
+      ],
+      "epdg": {
+        "hostname": "epdg.epc.att.net"
+      },
+      "ike": {
+        "proposal": "modern"
+      },
+      "ims": {
+        "identity_profile": "att",
+        "register_profile": "att",
+        "ipsec_encryption": "aes-cbc"
       }
     }
   ]

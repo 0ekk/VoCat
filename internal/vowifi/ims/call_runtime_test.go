@@ -187,13 +187,15 @@ func TestOutgoingLocalNumberUsesIMSPhoneContextAndMMTelHeaders(t *testing.T) {
 			UserAgent:    "VoCat Test",
 			SecurityMode: SecurityDisabled,
 		}},
+		// The test PLMN has no carrier profile, so the headers asserted below are
+		// the defaults and do not change when the carrier database is synced.
 		request: vowifi.IMSRequest{Identity: vowifi.SIMIdentity{
-			HomeMCC: "234", HomeMNC: "33", IMSI: "234330000000001", ICCID: "8944300000000000000",
+			HomeMCC: "001", HomeMNC: "01", IMSI: "001010000000001",
 		}},
 		identity: identitySet{
-			domain: "ims.mnc033.mcc234.3gppnetwork.org",
-			public: "sip:234330000000001@ims.mnc033.mcc234.3gppnetwork.org",
-			user:   "234330000000001",
+			domain: "ims.mnc001.mcc001.3gppnetwork.org",
+			public: "sip:001010000000001@ims.mnc001.mcc001.3gppnetwork.org",
+			user:   "001010000000001",
 		},
 		endpoint:       pcscfEndpoint{host: "pcscf.test", port: 5060},
 		transport:      "tcp",
@@ -225,9 +227,9 @@ func TestOutgoingLocalNumberUsesIMSPhoneContextAndMMTelHeaders(t *testing.T) {
 	wire := <-wireResult
 
 	for _, expected := range []string{
-		"INVITE tel:888;phone-context=ims.mnc033.mcc234.3gppnetwork.org SIP/2.0\r\n",
-		"To: <tel:888;phone-context=ims.mnc033.mcc234.3gppnetwork.org>\r\n",
-		"From: <sip:+447700900123@ims.mnc033.mcc234.3gppnetwork.org>;tag=local-tag\r\n",
+		"INVITE tel:888;phone-context=ims.mnc001.mcc001.3gppnetwork.org SIP/2.0\r\n",
+		"To: <tel:888;phone-context=ims.mnc001.mcc001.3gppnetwork.org>\r\n",
+		"From: <sip:+447700900123@ims.mnc001.mcc001.3gppnetwork.org>;tag=local-tag\r\n",
 		"P-Preferred-Identity: <tel:+447700900123>\r\n",
 		"P-Preferred-Service: " + mmtelServiceURN + "\r\n",
 		`Accept-Contact: *;+g.3gpp.icsi-ref="` + mmtelFeatureTag + `"` + "\r\n",
