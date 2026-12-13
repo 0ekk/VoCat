@@ -715,6 +715,11 @@ func walkPlist(value any, keyPath []string, visit func([]string, any)) {
 		}
 		sort.Strings(keys)
 		for _, key := range keys {
+			// These settings belong to the SIMs in their own SupportedSIMs list,
+			// not to the SIMs the bundle itself matches.
+			if strings.EqualFold(key, "MVNOOverrides") {
+				continue
+			}
 			walkPlist(typed[key], appendPath(keyPath, key), visit)
 		}
 	case []any:

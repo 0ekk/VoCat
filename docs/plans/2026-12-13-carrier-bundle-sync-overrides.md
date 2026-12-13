@@ -37,6 +37,20 @@ Mobile 310/240. `carrier_overrides.json` already exists for such rules.
   P-Access-Network-Info with a country for EE, which breaks the assertion. The
   test now uses the test PLMN 001-01, which has no carrier profile.
 
+- The importer skips `MVNOOverrides`. That section configures the SIMs in its own
+  `SupportedSIMs` list. Reading it as host settings made the T-Mobile US ePDG
+  look ambiguous, so the importer dropped it. The check is in `walkPlist`, which
+  every importer read goes through.
+- When two bundles generate the same profile ID, the sync tool keeps the second
+  rule if it has a GID or SPN selector and appends the bundle name to its ID.
+  Before, seven such rules were lost, including T-Mobile Wholesale, which now
+  owns GID1 `1A53`.
+- A second rule without a GID or SPN selector is still dropped, and the tool now
+  prints it. Keeping `TMobile_uk` would move EE SIMs with home PLMN 234-33 from
+  the `mnc033` ePDG name to `mnc030`. The IKE client verifies the ePDG
+  certificate against that name, so the change could break them. Known limit: a
+  new broad bundle with a taken ID needs a rule in `carrier_overrides.json`.
+
 ### Impact
 
 - SIMs with a known home PLMN resolve to the same profile as before.
@@ -67,3 +81,15 @@ Mobile 310/240. `carrier_overrides.json` already exists for such rules.
   embed `web/dist` do not build without a web build, and six `internal/vowifi/ims`
   tests time out on the local machine. Those six pass on GitHub runners.
 - Not verified: the pull request step of the workflow, which runs only on GitHub.
+
+### 2026-12-14
+
+- Found the `MVNOOverrides` and duplicate ID defects while reviewing the first
+  sync pull request, and fixed both. Each has a regression test that failed
+  before the fix: `TestImportCarrierIPCCIgnoresMVNOOverrides` and
+  `TestExtractRulesKeepsMVNORulesWithTheSameID`.
+- The sync now produces 649 rules instead of 642 from the same upstream data.
+- Compared the effective ePDG, IKE, IMS, and route settings of 1,923 SIM
+  identities between master and the new sync output. T-Mobile US GID1 `54` and
+  `1A53` keep their dedicated ePDG.
+- Not verified: VoWiFi registration with real SIMs of the affected carriers.

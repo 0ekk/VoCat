@@ -129,6 +129,40 @@ func TestImportCarrierIPCCRejectsAmbiguousBundleAndConflictingEPDG(t *testing.T)
 	}
 }
 
+// MVNOOverrides configures the SIMs listed in its own SupportedSIMs, so nothing
+// in it may reach, or conflict with, the rule of the host carrier.
+func TestImportCarrierIPCCIgnoresMVNOOverrides(t *testing.T) {
+	archivePath := writeTestIPCC(t, map[string]testIPCCPlist{
+		"Payload/Host.bundle/carrier.plist": {
+			format: plist.XMLFormat,
+			value: map[string]any{
+				"CarrierName":   "Host",
+				"SupportedSIMs": []any{"99901"},
+				"TechSettings":  map[string]any{"IKE": map[string]any{"RemoteAddress": "epdg.host.example"}},
+				"MVNOOverrides": map[string]any{"Configuration_1": map[string]any{
+					"SupportedSIMs": []any{"99902"},
+					"OverrideConfiguration": map[string]any{
+						"TechSettings":                   map[string]any{"IKE": map[string]any{"RemoteAddress": "epdg.mvno.example"}},
+						"IMSConfig":                      map[string]any{"Signaling": map[string]any{"CountryOfOriginationFormat": "PANI"}},
+						"RemoteCardProvisioningSettings": map[string]any{"MatchingICCIDPrefixes": []any{"8999902"}},
+					},
+				}},
+			},
+		},
+	})
+	result, err := ImportCarrierIPCC(archivePath, IPCCImportOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules, err := loadCarrierProfiles(result.Document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rule := rules[0]; rule.EPDG.Hostname != "epdg.host.example" || rule.IMS.PANIEnabled != nil || len(rule.Match.ICCIDPrefixes) != 0 {
+		t.Fatalf("MVNO override leaked into the host rule: %#v", rule)
+	}
+}
+
 func TestInstallCarrierIPCCResultLoadsExternalProfileAtEqualSpecificity(t *testing.T) {
 	archivePath := writeTestIPCC(t, map[string]testIPCCPlist{
 		"Payload/Test.bundle/carrier.plist": {

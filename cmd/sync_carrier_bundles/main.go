@@ -107,33 +107,9 @@ func main() {
 
 	fmt.Printf("Found %d distinct carrier bundles. Extracting VoWiFi profiles...\n", len(bundlePlists))
 
-	var sortedBundleNames []string
-	for k := range bundlePlists {
-		sortedBundleNames = append(sortedBundleNames, k)
-	}
-	sort.Strings(sortedBundleNames)
+	extractedRules, skipCount := extractRules(bundlePlists)
 
-	var extractedRules []any
-	seenIDs := make(map[string]bool)
-	successCount := 0
-	skipCount := 0
-
-	for _, bundleName := range sortedBundleNames {
-		plists := bundlePlists[bundleName]
-		rule, _, err := vowifi.ImportCarrierBundlePlists(bundleName, plists)
-		if err != nil {
-			skipCount++
-			continue
-		}
-		if seenIDs[rule.ID] {
-			continue
-		}
-		seenIDs[rule.ID] = true
-		extractedRules = append(extractedRules, rule)
-		successCount++
-	}
-
-	fmt.Printf("Extracted %d valid carrier profile rules (skipped %d without valid VoWiFi selectors).\n", successCount, skipCount)
+	fmt.Printf("Extracted %d valid carrier profile rules (skipped %d without valid VoWiFi selectors).\n", len(extractedRules), skipCount)
 
 	doc := map[string]any{
 		"version": vowifi.CarrierProfileSchemaVersion,
@@ -158,4 +134,39 @@ func main() {
 	}
 
 	fmt.Printf("Successfully wrote %d rules (%d bytes) to %s\n", len(extractedRules), len(encoded), *outputFile)
+}
+
+// extractRules converts every bundle to a carrier profile rule. It also returns
+// the number of bundles that have no usable selector.
+func extractRules(bundlePlists map[string]map[string][]byte) ([]any, int) {
+	var sortedBundleNames []string
+	for k := range bundlePlists {
+		sortedBundleNames = append(sortedBundleNames, k)
+	}
+	sort.Strings(sortedBundleNames)
+
+	var extractedRules []any
+	seenIDs := make(map[string]bool)
+	skipCount := 0
+
+	for _, bundleName := range sortedBundleNames {
+		rule, _, err := vowifi.ImportCarrierBundlePlists(bundleName, bundlePlists[bundleName])
+		if err != nil {
+			skipCount++
+			continue
+		}
+		if seenIDs[rule.ID] {
+			// Different bundles can share a carrier name and first PLMN. Keep the
+			// ones that select an MVNO. A rule without a GID or SPN claims whole
+			// networks and would take SIMs from the rules that serve them now.
+			if len(rule.MatchAny) == 0 && len(rule.Match.GID1Prefixes)+len(rule.Match.GID2Prefixes)+len(rule.Match.SPNs) == 0 {
+				fmt.Printf("Dropped %s: profile ID %s is taken and the rule has no GID or SPN selector.\n", bundleName, rule.ID)
+				continue
+			}
+			rule.ID += "-" + strings.ToLower(strings.TrimSuffix(bundleName, path.Ext(bundleName)))
+		}
+		seenIDs[rule.ID] = true
+		extractedRules = append(extractedRules, rule)
+	}
+	return extractedRules, skipCount
 }
