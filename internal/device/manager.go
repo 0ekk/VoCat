@@ -55,6 +55,7 @@ type Manager struct {
 	deviceEventsMu          sync.Mutex
 	deviceEventSubscribers  map[chan DeviceLifecycleEvent]struct{}
 	smsArrivals             chan struct{}
+	cellularCallSignals     chan CellularCallSignal
 
 	qmiRadioOpener                qmiRadioSessionOpener
 	remoteprocObserver            func(string) (remoteproc.Observation, error)
@@ -132,6 +133,8 @@ type ussdSession struct {
 type managedDevice struct {
 	profileSwitchMu      sync.RWMutex // excludes ordinary snapshot/auto hot-swap work during a profile transaction
 	opMu                 sync.Mutex
+	voiceRecordingMu     sync.Mutex
+	useQMIVoice          bool // guarded by opMu, shared by observation and call control
 	dataMu               sync.Mutex
 	dataSession          qmiDataSession
 	dataSessionHandle    uint32
@@ -207,6 +210,7 @@ func NewManager(options Options) (*Manager, error) {
 		networkEventSubscribers:       make(map[chan string]struct{}),
 		deviceEventSubscribers:        make(map[chan DeviceLifecycleEvent]struct{}),
 		smsArrivals:                   smsArrivals,
+		cellularCallSignals:           make(chan CellularCallSignal, 64),
 
 		devices:        make(map[string]*managedDevice),
 		ussdSessions:   make(map[string]ussdSession),
@@ -687,12 +691,33 @@ func (manager *Manager) clientLocked(
 	if !candidate.HasATPort() {
 		return nil, ErrNoATPort
 	}
-	client, err := manager.opener.Open(ctx, candidate.ATPort)
+	client, err := manager.openObservedAT(ctx, candidate)
 	if err != nil {
 		return nil, err
 	}
 	state.client = client
 	return client, nil
+}
+
+func (manager *Manager) reopenIfPoisonedLocked(
+	ctx context.Context,
+	state *managedDevice,
+	candidate modem.Candidate,
+	client modem.Client,
+) (modem.Client, bool, error) {
+	poisoned, ok := client.(modem.PoisonedClient)
+	if !ok || !poisoned.Poisoned() || ctx.Err() != nil {
+		return nil, false, nil
+	}
+	_ = client.Close()
+	if state.client == client {
+		state.client = nil
+	}
+	reopened, err := manager.clientLocked(ctx, state, candidate)
+	if err != nil {
+		return nil, true, err
+	}
+	return reopened, true, nil
 }
 
 func (manager *Manager) setResult(
@@ -824,10 +849,25 @@ func (manager *Manager) Refresh(ctx context.Context, id string) (Snapshot, error
 		previousSnapshot = &copy
 	}
 	manager.mu.RUnlock()
+	operatorProfile := operatorProfileForState(state, candidate)
 	snapshot, err := manager.readSnapshotWithOperatorProfile(
 		ctx, id, candidate, backend, previousICCID, previousSnapshot, client,
-		operatorProfileForState(state, candidate),
+		operatorProfile,
 	)
+	// Only retry a failed identity probe. Once the modem has responded,
+	// the snapshot may have issued CFUN writes to reset or protect the SIM.
+	if err != nil && !snapshot.Responsive {
+		if reopened, wasPoisoned, reopenErr := manager.reopenIfPoisonedLocked(ctx, state, candidate, client); wasPoisoned {
+			if reopenErr != nil {
+				err = reopenErr
+			} else {
+				snapshot, err = manager.readSnapshotWithOperatorProfile(
+					ctx, id, candidate, backend, previousICCID, previousSnapshot, reopened,
+					operatorProfile,
+				)
+			}
+		}
+	}
 	if err == nil && strings.TrimSpace(snapshot.ICCID) != "" {
 		state.lastICCID = strings.TrimSpace(snapshot.ICCID)
 	}
@@ -942,6 +982,12 @@ func (manager *Manager) ExecuteAT(
 	id string,
 	command string,
 ) (modem.Response, error) {
+	if modem.IsOutboundVoiceDialCommand(command) {
+		return modem.Response{}, modem.ErrOutboundVoiceDisabled
+	}
+	if modem.IsReservedRecordingCommand(command) {
+		return modem.Response{}, modem.ErrRecordingCommandReserved
+	}
 	state, err := manager.lookup(id)
 	if err != nil {
 		return modem.Response{}, err
@@ -1013,6 +1059,12 @@ func (manager *Manager) ExecuteSensitiveAT(
 	id string,
 	command string,
 ) (modem.Response, error) {
+	if modem.IsOutboundVoiceDialCommand(command) {
+		return modem.Response{}, modem.ErrOutboundVoiceDisabled
+	}
+	if modem.IsReservedRecordingCommand(command) {
+		return modem.Response{}, modem.ErrRecordingCommandReserved
+	}
 	state, err := manager.lookup(id)
 	if err != nil {
 		return modem.Response{}, err
