@@ -46,7 +46,7 @@ Vocat 是一款面向 Quectel EC20/EC25 系列与中移物联 ML307 系列蜂窝
 | 卡策略 | 基于 ICCID 的 WiFi Calling 与飞行模式行为，策略即时应用。 |
 | 代理路由 | 上游 SOCKS 路由、设备绑定、国家规则、TCP 可达性检查以及面向 WiFi Calling 数据路径的 UDP Associate 检查。 |
 | 通知 | 通过 Telegram、Bark、邮件、Pushplus 以及签名 Webhook 转发新入站短信，每条短信单独推送。 |
-| Telegram 机器人 | 设备状态、已安装配置文件列表与切换、WiFi Calling 控制以及短信发送。敏感操作需要管理员确认。 |
+| Telegram 机器人 | 设备完整状态、eSIM 配置文件管理（下载、启用、禁用、删除）、WiFi Calling 控制以及短信发送。敏感操作需要管理员确认。 |
 | 运维 | 密码与 SSO 鉴权（Pocket ID、GitHub、Generic OAuth2）、CSRF 防护、访问策略、审计事件、实时日志、日志留存、健康检查、响应式布局、深色模式以及中英文应用界面。 |
 | 分发 | 静态 Linux 二进制、systemd 安装脚本、带 SHA-256 校验的自更新、Docker 镜像、GHCR 发布以及 GitHub Actions 发布构建。 |
 
@@ -392,7 +392,7 @@ curl -H "Authorization: Bearer vcat_..." http://127.0.0.1:7575/api/devices
 /ussd_cancel <session>
 ```
 
-配置文件切换与短信提交使用一次性确认按钮。机器人不暴露 eSIM 下载、删除或重命名命令。
+配置文件的启用、禁用、删除、下载以及短信提交都使用一次性确认按钮。`/esim <device>` 会打开菜单，每个配置文件带有启用/禁用/删除按钮，并提供下载按钮；下载时可以发送 `LPA:1$…` 激活码文本或二维码图片，并可附带确认码。`/status` 基于缓存数据报告每个模组的完整状态：SIM、当前网络与信号、蜂窝数据（开发者模式）、缓存的 eSIM 配置文件、短信存储、APN 和 VoWiFi。机器人不提供 eSIM 重命名。
 
 网页终端与 Telegram 共用 USSD 路由。启用 WiFi Calling 时，请求使用 IMS/USSI；IMS 未就绪时会明确报错并提示等待注册，不会回退到蜂窝 AT+CUSD。关闭 WiFi Calling 时使用蜂窝 USSD。菜单回复与取消始终绑定原设备和会话。取消失败会返回错误并保留会话供重试；发送结果不确定时不会自动换通道重新提交。
 

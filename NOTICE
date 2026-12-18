@@ -8,3 +8,16 @@ VoCat uses the following Go module for native Qualcomm QMI support:
 
 The full MIT license text is included in:
 LICENSES/quectel-qmi-go-MIT.txt
+
+VoCat uses the following Go module to decode eSIM activation QR codes sent to
+the Telegram bot:
+
+  github.com/makiuchi-d/gozxing v0.1.1
+  Distribution: https://proxy.golang.org/github.com/makiuchi-d/gozxing/@v/v0.1.1.zip
+  Documentation and license metadata: https://pkg.go.dev/github.com/makiuchi-d/gozxing@v0.1.1
+  License: MIT (Go port) and Apache-2.0 (original ZXing code)
+  Copyright: Copyright (c) 2018 Daisuke MAKIUCHI (MakKi; makki_d)
+             Copyright 2007-2018 ZXing authors
+
+The full MIT and Apache-2.0 license texts are included in:
+LICENSES/gozxing-MIT-ZXing-Apache-2.0.txt

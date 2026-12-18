@@ -41,6 +41,23 @@ func telegramAPIURL(baseURL, token, method string) (*url.URL, error) {
 	return parsed, nil
 }
 
+// telegramFileBaseURL derives the base that telegramAPIURL needs to address a
+// getFile result: Telegram serves files at /file/bot<token>/<path>, beside the
+// /bot<token>/<method> API.
+func telegramFileBaseURL(baseURL string) (string, error) {
+	raw := strings.TrimSpace(baseURL)
+	if raw == "" {
+		raw = defaultTelegramBaseURL
+	}
+	if !strings.Contains(raw, "%s") {
+		return strings.TrimRight(raw, "/") + "/file", nil
+	}
+	if !strings.Contains(raw, "/bot%s/%s") {
+		return "", errors.New("Telegram API URL template must contain /bot%s/%s to download files")
+	}
+	return strings.Replace(raw, "/bot%s/%s", "/file/bot%s/%s", 1), nil
+}
+
 func validateTelegramAPIURL(ctx context.Context, baseURL, token, method string) (*url.URL, error) {
 	parsed, err := telegramAPIURL(baseURL, token, method)
 	if err != nil {

@@ -1457,6 +1457,12 @@ func cloneESIMInfo(info EsimInfo) EsimInfo {
 	return info
 }
 
+// CachedESIMInfo returns the profile list last read from the device's eUICC
+// without sending any APDU, so status reports cannot disturb the card.
+func (manager *Manager) CachedESIMInfo(id string) (EsimInfo, bool) {
+	return manager.cachedESIMInfo(id)
+}
+
 func (manager *Manager) cachedESIMInfo(id string) (EsimInfo, bool) {
 	manager.esimCacheMu.RLock()
 	info, ok := manager.esimCache[id]

@@ -46,7 +46,7 @@ The backend is written in Go, the interface is built with React and TypeScript, 
 | Card policy | ICCID-based WiFi Calling and flight-mode behavior with immediate policy application. |
 | Proxy routing | Upstream SOCKS routing, device bindings, country rules, TCP reachability checks, and UDP Associate checks for WiFi Calling data paths. |
 | Notifications | New inbound SMS forwarding through Telegram, Bark, email, Pushplus, and signed webhooks. Each SMS is delivered as an individual notification. |
-| Telegram bot | Device status, installed-profile listing and switching, WiFi Calling controls, and SMS sending. Sensitive actions require administrator confirmation. |
+| Telegram bot | Full device status, eSIM profile management (download, enable, disable, delete), WiFi Calling controls, and SMS sending. Sensitive actions require administrator confirmation. |
 | Operations | Password and SSO authentication (Pocket ID, GitHub, Generic OAuth2), CSRF protection, access policies, audit events, live logs, log retention, health checks, responsive layout, dark mode, and English/Chinese application UI. |
 | Distribution | Static Linux binaries, systemd installation script, self-update with SHA-256 verification, Docker image, GHCR publishing, and GitHub Actions release builds. |
 
@@ -502,7 +502,7 @@ When Telegram notifications are enabled and both Chat ID and Admin ID are config
 /ussd_cancel <session>
 ```
 
-Profile switching and SMS submission use one-time confirmation buttons. The bot does not expose eSIM download, delete, or rename commands.
+Profile enable, disable, delete, and download, and SMS submission use one-time confirmation buttons. `/esim <device>` opens a menu with Enable/Disable/Delete buttons per profile and a Download button; a download accepts an `LPA:1$…` activation code as text or as a QR code photo, with an optional confirmation code. `/status` reports each modem's full state from cached data: SIM, serving network and signal, cellular data (developer mode), cached eSIM profile, SMS storage, APN, and VoWiFi. The bot does not expose eSIM rename.
 
 The web terminal and Telegram share USSD routing. With WiFi Calling enabled, requests use IMS/USSI and return a readiness error until IMS registers, without falling back to cellular AT+CUSD. With WiFi Calling disabled, requests use cellular USSD. Menu replies and cancellation stay bound to the original device and dialog. Cancellation errors are reported and retain the session for retry; an uncertain submission is never automatically resubmitted over another channel.
 

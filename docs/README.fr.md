@@ -46,7 +46,7 @@ Le backend est écrit en Go, l'interface est construite avec React et TypeScript
 | Politique de carte | Comportement WiFi Calling et mode avion basé sur l'ICCID avec application immédiate de la politique. |
 | Routage par proxy | Routage SOCKS amont, liaisons d'appareils, règles par pays, vérifications d'accessibilité TCP et vérifications UDP Associate pour les chemins de données WiFi Calling. |
 | Notifications | Transfert des nouveaux SMS entrants via Telegram, Bark, e-mail, Pushplus et webhooks signés. Chaque SMS est livré comme une notification individuelle. |
-| Bot Telegram | État de l'appareil, liste et commutation des profils installés, contrôles WiFi Calling et envoi de SMS. Les actions sensibles nécessitent une confirmation de l'administrateur. |
+| Bot Telegram | État complet de l'appareil, gestion des profils eSIM (téléchargement, activation, désactivation, suppression), contrôles WiFi Calling et envoi de SMS. Les actions sensibles nécessitent une confirmation de l'administrateur. |
 | Exploitation | Authentification par mot de passe et SSO (Pocket ID, GitHub, Generic OAuth2), protection CSRF, politiques d'accès, événements d'audit, journaux en direct, rétention des journaux, vérifications de santé, mise en page réactive, mode sombre et interface utilisateur en anglais/chinois. |
 | Distribution | Binaires Linux statiques, script d'installation systemd, auto-mise à jour avec vérification SHA-256, image Docker, publication GHCR et builds de version GitHub Actions. |
 
@@ -322,7 +322,7 @@ Lorsque les notifications Telegram sont activées et que le Chat ID et l'Admin I
 /ussd_cancel <session>
 ```
 
-La commutation de profil et l'envoi de SMS utilisent des boutons de confirmation à usage unique. Le bot n'expose pas de commandes de téléchargement, suppression ou renommage d'eSIM.
+L'activation, la désactivation, la suppression et le téléchargement de profils ainsi que l'envoi de SMS utilisent des boutons de confirmation à usage unique. `/esim <device>` ouvre un menu avec des boutons Activer/Désactiver/Supprimer pour chaque profil et un bouton Télécharger ; un téléchargement accepte un code d'activation `LPA:1$…` en texte ou en photo de QR code, avec un code de confirmation facultatif. `/status` affiche l'état complet de chaque modem à partir des données en cache : SIM, réseau et signal, données cellulaires (mode développeur), profil eSIM en cache, stockage SMS, APN et VoWiFi. Le bot n'expose pas le renommage d'eSIM.
 
 Le terminal web et Telegram partagent le routage USSD. Avec WiFi Calling activé, les requêtes utilisent IMS/USSI et renvoient une erreur d'attente jusqu'à l'enregistrement IMS, sans basculer sur AT+CUSD cellulaire. Avec WiFi Calling désactivé, les requêtes utilisent l'USSD cellulaire. Les réponses aux menus et les annulations restent liées à l'appareil et au dialogue d'origine. Les erreurs d'annulation sont signalées et conservent la session pour une nouvelle tentative ; un envoi incertain n'est jamais réémis automatiquement sur un autre canal.
 

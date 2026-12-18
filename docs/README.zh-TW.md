@@ -46,7 +46,7 @@ Vocat 是一款面向 Quectel EC20/EC25 系列與中移物聯 ML307 系列行動
 | 卡片策略 | 基於 ICCID 的 WiFi Calling 與飛航模式行為，策略即時套用。 |
 | 代理路由 | 上游 SOCKS 路由、裝置綁定、國家規則、TCP 可達性檢查以及面向 WiFi Calling 資料路徑的 UDP Associate 檢查。 |
 | 通知 | 透過 Telegram、Bark、電子郵件、Pushplus 以及簽章 Webhook 轉發新接收簡訊，每則簡訊個別推送。 |
-| Telegram 機器人 | 裝置狀態、已安裝設定檔列表與切換、WiFi Calling 控制以及簡訊傳送。敏感操作需要管理員確認。 |
+| Telegram 機器人 | 裝置完整狀態、eSIM 設定檔管理（下載、啟用、停用、刪除）、WiFi Calling 控制以及簡訊傳送。敏感操作需要管理員確認。 |
 | 維運 | 密碼與 SSO 驗證（Pocket ID、GitHub、Generic OAuth2）、CSRF 防護、存取策略、稽核事件、即時日誌、日誌保留、健康檢查、響應式版面、深色模式以及中英文應用介面。 |
 | 發佈 | 靜態 Linux 二進位檔、systemd 安裝腳本、具 SHA-256 校驗的自我更新、Docker 映像、GHCR 發佈以及 GitHub Actions 發佈建置。 |
 
@@ -322,7 +322,7 @@ curl -H "Authorization: Bearer vcat_..." http://127.0.0.1:7575/api/devices
 /ussd_cancel <session>
 ```
 
-設定檔切換與簡訊提交使用一次性確認按鈕。機器人不暴露 eSIM 下載、刪除或重新命名命令。
+設定檔的啟用、停用、刪除、下載以及簡訊提交都使用一次性確認按鈕。`/esim <device>` 會開啟選單，每個設定檔附有啟用／停用／刪除按鈕，並提供下載按鈕；下載時可傳送 `LPA:1$…` 啟用碼文字或 QR Code 圖片，並可附帶確認碼。`/status` 依據快取資料回報每個模組的完整狀態：SIM、目前網路與訊號、行動數據（開發者模式）、快取的 eSIM 設定檔、簡訊儲存、APN 與 VoWiFi。機器人不提供 eSIM 重新命名。
 
 網頁終端與 Telegram 共用 USSD 路由。啟用 WiFi Calling 時，請求使用 IMS/USSI；IMS 未就緒時會明確回報錯誤並提示等待註冊，不會回退到行動通訊 AT+CUSD。關閉 WiFi Calling 時使用行動通訊 USSD。選單回覆與取消始終綁定原裝置與對話。取消失敗會回報錯誤並保留工作階段以供重試；傳送結果不確定時不會自動換通道重新提交。
 
