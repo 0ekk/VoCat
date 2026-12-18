@@ -76,16 +76,19 @@ type telegramPendingAction struct {
 	TargetAID   string
 	TargetICCID string
 	Download    device.EsimDownloadParams
+	SMSBefore   store.SMSPosition
 }
 
 type telegramInputState struct {
-	Kind      string
-	DeviceID  string
-	Argument  string
-	ChatID    int64
-	AdminID   int64
-	CreatedAt time.Time
-	Download  device.EsimDownloadParams
+	Kind        string
+	DeviceID    string
+	Argument    string
+	ChatID      int64
+	AdminID     int64
+	CreatedAt   time.Time
+	TargetAID   string
+	TargetICCID string
+	Download    device.EsimDownloadParams
 }
 
 type telegramAPIResponse struct {
@@ -342,6 +345,13 @@ func (bot *telegramBot) handleUpdate(ctx context.Context, config telegramRuntime
 			return
 		}
 		bot.confirmSMS(ctx, config, message.Chat.ID, message.From.ID, parts[0], parts[1], parts[2])
+	case "sms_list":
+		deviceID := strings.TrimSpace(remainder)
+		if deviceID == "" {
+			bot.sendDevicePicker(ctx, config, message.Chat.ID, message.From.ID, "sms_list")
+			return
+		}
+		bot.sendSMSList(ctx, config, message.Chat.ID, message.From.ID, deviceID, store.SMSPosition{})
 	case "answer":
 		if strings.TrimSpace(remainder) == "" {
 			bot.sendDevicePicker(ctx, config, message.Chat.ID, message.From.ID, "answer")
@@ -487,6 +497,12 @@ func (bot *telegramBot) handleCallback(ctx context.Context, config telegramRunti
 				return
 			}
 			bot.dispatchESIMMenu(ctx, config, chatID, adminID, action, operation)
+		case "sl":
+			if action.Kind != "menu_sms_page" {
+				bot.sendExpiredMenu(ctx, config, chatID)
+				return
+			}
+			bot.sendSMSList(ctx, config, chatID, adminID, action.DeviceID, action.SMSBefore)
 		case "uc":
 			if action.Kind != "menu_ussd_session" {
 				bot.sendExpiredMenu(ctx, config, chatID)
@@ -541,7 +557,7 @@ func parseTelegramMenuCallback(data string) (prefix, token, operation string, ok
 		return "", "", "", false
 	}
 	switch parts[0] {
-	case "d", "w", "call", "es", "dur", "uc":
+	case "d", "w", "call", "es", "sl", "dur", "uc":
 		return parts[0], parts[1], parts[2], true
 	default:
 		return "", "", "", false
@@ -661,12 +677,13 @@ func (bot *telegramBot) sendDeviceMenu(
 			},
 			[]map[string]string{
 				telegramButton("📶 VoWiFi", "d:"+token+":wfc"),
-				telegramButton("✉️ 发送短信", "d:"+token+":sms"),
+				telegramButton("📞 通话", "d:"+token+":call"),
 			},
 			[]map[string]string{
-				telegramButton("📞 通话", "d:"+token+":call"),
-				telegramButton("🛠 AT / USSD", "d:"+token+":tools"),
+				telegramButton("✉️ 发送短信", "d:"+token+":sms"),
+				telegramButton("💬 短信列表", "d:"+token+":sms_list"),
 			},
+			[]map[string]string{telegramButton("🛠 AT / USSD", "d:"+token+":tools")},
 			[]map[string]string{
 				telegramButton("⬅️ 设备列表", "menu:devices"),
 				telegramButton("🏠 主菜单", "menu:home"),
@@ -692,6 +709,8 @@ func (bot *telegramBot) dispatchDeviceChoice(
 		bot.sendVoWiFiMenu(ctx, config, chatID, adminID, deviceID)
 	case "sms":
 		bot.beginInput(ctx, config, chatID, adminID, deviceID, "sms_phone", "请输入收件人号码：")
+	case "sms_list":
+		bot.sendSMSList(ctx, config, chatID, adminID, deviceID, store.SMSPosition{})
 	case "call":
 		bot.sendCallMenu(ctx, config, chatID, adminID, deviceID)
 	case "tools":
@@ -798,10 +817,11 @@ func (bot *telegramBot) sendHelp(ctx context.Context, config telegramRuntimeConf
 		"Vocat Telegram 控制", "",
 		"推荐直接发送 /menu，使用按钮完成设备和功能选择。以下命令仅用于兼容和高级操作：", "",
 		"/status [设备ID] — 查看设备完整状态：SIM、网络、信号、数据、eSIM、短信存储与 VoWiFi",
-		"/esim <设备ID> — 查看 eSIM Profile，可启用、禁用、删除或下载新 Profile（均需确认）",
+		"/esim <设备ID> — 查看 eSIM Profile，可启用、禁用、删除、改名或下载新 Profile（改名以外均需确认）",
 		"/switch <设备ID> <ICCID> — 切换到已安装 Profile（需确认）",
 		"/wfc <设备ID> <status|on|off|reconnect> — 管理 WiFi Calling",
 		"/sms <设备ID> <号码> <内容> — 发送短信（需确认）",
+		"/sms_list <设备ID> — 查看该设备的短信记录，最新在前，可向前翻页",
 		"/calls <设备ID> — 查看模块当前通话",
 		"/answer <设备ID> — 按当前通道接听来电",
 		"/hangup <设备ID> — 立即挂断",
@@ -810,7 +830,7 @@ func (bot *telegramBot) sendHelp(ctx context.Context, config telegramRuntimeConf
 		"/ussd_reply <会话ID> <内容> — 回复交互式 USSD 菜单",
 		"/ussd_cancel <会话ID> — 取消交互式 USSD 会话",
 		"",
-		"下载 Profile 时发送 LPA 激活码文本或二维码图片。Bot 不提供 eSIM 改名，也不采集或转发通话音频。控制命令只接受设置中的 Admin ID。",
+		"下载 Profile 时发送 LPA 激活码文本或二维码图片。Bot 不采集或转发通话音频。控制命令只接受设置中的 Admin ID。",
 	}, "\n")
 	keyboard := telegramKeyboard(
 		[]map[string]string{telegramButton("📱 使用操作菜单", "menu:devices")},
@@ -1266,6 +1286,8 @@ func (bot *telegramBot) handleInputMessage(ctx context.Context, config telegramR
 		return
 	}
 	switch state.Kind {
+	case "esim_nickname":
+		bot.handleESIMNicknameInput(ctx, config, message, state, value)
 	case "esim_confirmation_code":
 		bot.clearInput(message.Chat.ID, message.From.ID)
 		params := state.Download

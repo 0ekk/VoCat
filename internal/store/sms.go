@@ -873,6 +873,11 @@ func smsWhere(filter SMSFilter, prefix string) (string, []any) {
 		clauses = append(clauses, prefix+`id < ?`)
 		args = append(args, filter.BeforeID)
 	}
+	if filter.OlderThan.ID > 0 {
+		seconds := filter.OlderThan.Time.UTC().Unix()
+		clauses = append(clauses, "("+prefix+"message_time < ? OR ("+prefix+"message_time = ? AND "+prefix+"id < ?))")
+		args = append(args, seconds, seconds, filter.OlderThan.ID)
+	}
 	if len(clauses) == 0 {
 		return "", args
 	}

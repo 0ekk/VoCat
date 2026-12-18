@@ -1289,3 +1289,38 @@ func mustSaveDevice(t *testing.T, database *Store, id, name string) {
 		t.Fatalf("UpsertDevice() error = %v", err)
 	}
 }
+
+func TestListSMSMessagesOlderThanFollowsTimeOrder(t *testing.T) {
+	ctx := context.Background()
+	database := openTestStore(t, ":memory:")
+	mustSaveDevice(t, database, "ec20-1", "EC20")
+	// A modem sync stores "a" last although it is the oldest message, and "c"
+	// and "c2" share a timestamp, so ID order differs from time order.
+	for _, value := range []struct {
+		body string
+		at   int64
+	}{{"b", 1_700_000_200}, {"c", 1_700_000_300}, {"a", 1_700_000_100}, {"c2", 1_700_000_300}} {
+		if _, err := database.SaveSMSMessage(ctx, SMSMessage{
+			MessageID: value.body, DeviceID: "ec20-1", Peer: "10086", Direction: "inbound",
+			Body: value.body, Timestamp: time.Unix(value.at, 0).UTC(),
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var got []string
+	filter := SMSFilter{DeviceID: "ec20-1", Limit: 1}
+	for range 10 {
+		page, err := database.ListSMSMessages(ctx, filter)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(page) == 0 {
+			break
+		}
+		got = append(got, page[0].Body)
+		filter.OlderThan = SMSPosition{Time: page[0].Timestamp, ID: page[0].ID}
+	}
+	if strings.Join(got, ",") != "c2,c,b,a" {
+		t.Fatalf("pages = %v, want c2,c,b,a", got)
+	}
+}

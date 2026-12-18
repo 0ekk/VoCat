@@ -106,6 +106,11 @@ func (d *telegramESIMDevices) ESIMDownloadProfile(_ context.Context, _ string, p
 	return &device.EsimDownloadResult{ICCID: "8944000000000000003", SpaceDelta: 4096}, nil
 }
 
+func (d *telegramESIMDevices) ESIMRenameProfile(_ context.Context, _, iccid, nickname, aid string) error {
+	d.calls = append(d.calls, "rename "+iccid+" "+aid+" "+nickname)
+	return nil
+}
+
 func (d *telegramESIMDevices) CachedESIMInfo(string) (device.EsimInfo, bool) {
 	if d.cached == nil {
 		return device.EsimInfo{}, false
@@ -247,7 +252,7 @@ func TestTelegramESIMMenuOffersStateSpecificActions(t *testing.T) {
 			operations = append(operations, data[strings.LastIndex(data, ":")+1:])
 		}
 	}
-	if strings.Join(operations, ",") != "disable,enable,delete,download" {
+	if strings.Join(operations, ",") != "disable,rename,enable,rename,delete,download" {
 		t.Fatalf("eSIM menu operations = %v", operations)
 	}
 
@@ -321,6 +326,35 @@ func TestTelegramESIMDownloadFromQRPhotoAndConfirmationCode(t *testing.T) {
 	}
 	if !strings.Contains(transport.lastText(), "Profile 下载完成") || !strings.Contains(transport.lastText(), "8944000000000000003") {
 		t.Fatalf("download result = %q", transport.lastText())
+	}
+}
+
+func TestTelegramESIMRenameFromMenu(t *testing.T) {
+	bot, devices, transport, config := newTelegramESIMTestBot(t)
+	ctx := context.Background()
+	bot.sendESIMProfiles(ctx, config, 1, 2, "EC20")
+	// The newest rename button belongs to the disabled profile.
+	bot.handleCallback(ctx, config, telegramTestCallback(transport.callback(t, "rename")))
+	state, ok := bot.input(1, 2)
+	if !ok || state.Kind != "esim_nickname" || state.TargetICCID != telegramTestDisabledICCID || state.TargetAID == "" {
+		t.Fatalf("rename input state = %+v, %t", state, ok)
+	}
+	message := func(text string) *telegramMessage {
+		return &telegramMessage{From: &telegramUser{ID: 2}, Chat: telegramChat{ID: 1}, Text: text}
+	}
+
+	bot.handleInputMessage(ctx, config, message(strings.Repeat("名", 65)))
+	if _, ok := bot.input(1, 2); !ok || len(devices.calls) != 0 || !strings.Contains(transport.lastText(), "不能超过 64") {
+		t.Fatalf("over-long nickname: calls %v, reply %q", devices.calls, transport.lastText())
+	}
+
+	bot.handleInputMessage(ctx, config, message("  Travel \n  eSIM "))
+	want := "rename " + telegramTestDisabledICCID + " A0000005591010FFFFFFFF8900000100 Travel eSIM"
+	if strings.Join(devices.calls, "|") != want {
+		t.Fatalf("device calls = %v, want %s", devices.calls, want)
+	}
+	if _, ok := bot.input(1, 2); ok || !strings.Contains(transport.lastText(), "已改名为「Travel eSIM」") {
+		t.Fatalf("rename result = %q (input pending %t)", transport.lastText(), ok)
 	}
 }
 

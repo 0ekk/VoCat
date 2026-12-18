@@ -513,12 +513,13 @@ When Telegram notifications are enabled and both Chat ID and Admin ID are config
 /switch <device> <iccid>
 /wfc <device> <status|on|off|reconnect>
 /sms <device> <number> <message>
+/sms_list <device>
 /ussd <device> <code>
 /ussd_reply <session> <input>
 /ussd_cancel <session>
 ```
 
-Profile enable, disable, delete, and download, and SMS submission use one-time confirmation buttons. `/esim <device>` opens a menu with Enable/Disable/Delete buttons per profile and a Download button; a download accepts an `LPA:1$…` activation code as text or as a QR code photo, with an optional confirmation code. `/status` reports each modem's full state from cached data: SIM, serving network and signal, cellular data (developer mode), cached eSIM profile, SMS storage, APN, and VoWiFi. The bot does not expose eSIM rename.
+Profile enable, disable, delete, and download, and SMS submission use one-time confirmation buttons. `/esim <device>` opens a menu with Enable/Disable/Rename/Delete buttons per profile and a Download button; a download accepts an `LPA:1$…` activation code as text or as a QR code photo, with an optional confirmation code. `/status` reports each modem's full state from cached data: SIM, serving network and signal, cellular data (developer mode), cached eSIM profile, SMS storage, APN, and VoWiFi. Rename takes effect at once without a confirmation, because a nickname only labels the profile. `/sms_list <device>` shows the device's stored SMS history, five messages per page with the newest first; viewing it does not mark messages read.
 
 The web terminal and Telegram share USSD routing. With WiFi Calling enabled, requests use IMS/USSI and return a readiness error until IMS registers, without falling back to cellular AT+CUSD. With WiFi Calling disabled, requests use cellular USSD. Menu replies and cancellation stay bound to the original device and dialog. Cancellation errors are reported and retain the session for retry; an uncertain submission is never automatically resubmitted over another channel.
 

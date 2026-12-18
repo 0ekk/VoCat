@@ -1,4 +1,4 @@
-# Telegram bot: eSIM profile management and full device status
+# Telegram bot: eSIM profile management, full device status and SMS history
 
 Date: 2026-12-18
 
@@ -103,6 +103,47 @@ modem remotely from Telegram had to open the web UI for these.
   editing one progress message from the `ESIMDownloadProfile` callback if
   downloads turn out slow enough to need it.
 
+### Follow-up: SMS history and profile rename
+
+Rationale: administrators also need to read the SMS a modem has received or
+sent, and to rename a profile, without opening the web UI.
+
+Decisions:
+
+- **SMS history list.** `/sms_list <device>` and a new device-menu button
+  (callback operation `sms_list`) show the device's stored SMS, five per page,
+  newest first. The history is the same hardware-keyed view as the web UI
+  (`Server.smsStoreFilter`, which resolves the configured ID to the modem
+  IMEI), so it also works while the modem is offline. Each entry shows the
+  direction, peer, unread mark (inbound) or delivery state (outbound), time,
+  local number or ICCID tail, and the decoded body cut to 300 runes, which keeps
+  a page under Telegram's 4096 UTF-16 unit limit even for emoji-only bodies.
+  Viewing does not mark messages read. This adds one slash command, so the
+  earlier "No new slash commands" decision no longer holds for SMS.
+- **Keyset paging by time and ID.** `ListSMSMessages` orders by
+  `message_time DESC, id DESC`, but a modem sync can store an old message
+  after newer ones, so an ID-only cursor (the existing `BeforeID`) skips such
+  messages. `store.SMSFilter` gains `OlderThan store.SMSPosition{Time, ID}`,
+  which keeps rows with `message_time < t OR (message_time = t AND id < id)`.
+  The bot's "older" button is a `menu_sms_page` pending action (15-minute menu
+  TTL, not consumed, callback prefix `sl`) that holds the last message's
+  position. No schema change.
+- **Profile rename.** Every profile in the eSIM menu gets a *Rename* button
+  (`es:<token>:rename`). The bot asks for the new name, collapses whitespace
+  (so a multi-line message becomes one line), rejects names over 64
+  characters (the SGP.22 limit, checked again by the device layer) and keeps
+  the input open for another try. It then calls `devices.ESIMRenameProfile`
+  like the HTTP rename endpoint. Rename runs without a confirmation step
+  because a nickname is reversible and only labels the profile; it is audited
+  as `telegram.esim.rename`.
+
+Impact: `internal/server/telegram_sms.go` (new), `telegram_bot.go` (command,
+callback, device menu, input routing, help, `SMSBefore` on pending actions,
+target ICCID/AID on input state), `telegram_esim.go` (rename button, input
+handler, executor), `internal/store/models.go` and `sms.go`
+(`SMSPosition`, `OlderThan`), README files. The web thread endpoint's
+`before_id` cursor has the same ID-only limitation; it is unchanged here.
+
 ## Implementation record
 
 ### 2026-12-18
@@ -130,3 +171,25 @@ Verification:
   loopback UDP on this host (same six fail on a clean `HEAD` worktree).
 - Not verified on hardware: no real eUICC download, disable or delete was run,
   and no real Telegram photo was decoded.
+
+### 2026-12-18: SMS history and profile rename
+
+Implemented as described in "Follow-up: SMS history and profile rename".
+
+Verification:
+
+- `TestListSMSMessagesOlderThanFollowsTimeOrder` (store) pages one message
+  at a time through four messages whose ID order differs from time order and
+  gets every message once, newest first.
+  `TestTelegramSMSListPagesNewestFirst` opens the list from the device menu
+  and follows the "older" button to the last page. Both tests fail when the
+  cursor is switched to ID-only (checked by temporarily changing the clause).
+- `TestTelegramESIMRenameFromMenu`: rename button, over-long name refused with
+  the input kept, whitespace collapsed, device call with the right ICCID and
+  AID. The menu test now expects `disable,rename,enable,rename,delete,download`.
+- `go vet ./internal/...`: clean. `go test ./internal/...`: everything
+  passes except the same six `internal/vowifi/ims` loopback UDP timeouts
+  listed above. `go test -race ./internal/server/ -run
+  'Telegram|JoinTelegram|ESIM|Esim|SMS'`: pass.
+- Not verified against a live bot or modem: no real Telegram paging or eUICC
+  rename was run.

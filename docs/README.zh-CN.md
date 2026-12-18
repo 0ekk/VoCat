@@ -413,12 +413,13 @@ VoWiFi 需要完成 IMS 注册。兼容的 G.711 来电保存为 WAV，AMR 和 A
 /switch <device> <iccid>
 /wfc <device> <status|on|off|reconnect>
 /sms <device> <number> <message>
+/sms_list <device>
 /ussd <device> <code>
 /ussd_reply <session> <input>
 /ussd_cancel <session>
 ```
 
-配置文件的启用、禁用、删除、下载以及短信提交都使用一次性确认按钮。`/esim <device>` 会打开菜单，每个配置文件带有启用/禁用/删除按钮，并提供下载按钮；下载时可以发送 `LPA:1$…` 激活码文本或二维码图片，并可附带确认码。`/status` 基于缓存数据报告每个模组的完整状态：SIM、当前网络与信号、蜂窝数据（开发者模式）、缓存的 eSIM 配置文件、短信存储、APN 和 VoWiFi。机器人不提供 eSIM 重命名。
+配置文件的启用、禁用、删除、下载以及短信提交都使用一次性确认按钮。`/esim <device>` 会打开菜单，每个配置文件带有启用/禁用/重命名/删除按钮，并提供下载按钮；下载时可以发送 `LPA:1$…` 激活码文本或二维码图片，并可附带确认码。`/status` 基于缓存数据报告每个模组的完整状态：SIM、当前网络与信号、蜂窝数据（开发者模式）、缓存的 eSIM 配置文件、短信存储、APN 和 VoWiFi。重命名无需确认、立即生效，因为昵称只是配置文件的标签。`/sms_list <device>` 显示该设备已存储的短信记录，每页 5 条、最新的在前；查看不会把短信标记为已读。
 
 网页终端与 Telegram 共用 USSD 路由。启用 WiFi Calling 时，请求使用 IMS/USSI；IMS 未就绪时会明确报错并提示等待注册，不会回退到蜂窝 AT+CUSD。关闭 WiFi Calling 时使用蜂窝 USSD。菜单回复与取消始终绑定原设备和会话。取消失败会返回错误并保留会话供重试；发送结果不确定时不会自动换通道重新提交。
 

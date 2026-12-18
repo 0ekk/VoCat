@@ -317,12 +317,13 @@ Lorsque les notifications Telegram sont activées et que le Chat ID et l'Admin I
 /switch <device> <iccid>
 /wfc <device> <status|on|off|reconnect>
 /sms <device> <number> <message>
+/sms_list <device>
 /ussd <device> <code>
 /ussd_reply <session> <input>
 /ussd_cancel <session>
 ```
 
-L'activation, la désactivation, la suppression et le téléchargement de profils ainsi que l'envoi de SMS utilisent des boutons de confirmation à usage unique. `/esim <device>` ouvre un menu avec des boutons Activer/Désactiver/Supprimer pour chaque profil et un bouton Télécharger ; un téléchargement accepte un code d'activation `LPA:1$…` en texte ou en photo de QR code, avec un code de confirmation facultatif. `/status` affiche l'état complet de chaque modem à partir des données en cache : SIM, réseau et signal, données cellulaires (mode développeur), profil eSIM en cache, stockage SMS, APN et VoWiFi. Le bot n'expose pas le renommage d'eSIM.
+L'activation, la désactivation, la suppression et le téléchargement de profils ainsi que l'envoi de SMS utilisent des boutons de confirmation à usage unique. `/esim <device>` ouvre un menu avec des boutons Activer/Désactiver/Renommer/Supprimer pour chaque profil et un bouton Télécharger ; un téléchargement accepte un code d'activation `LPA:1$…` en texte ou en photo de QR code, avec un code de confirmation facultatif. `/status` affiche l'état complet de chaque modem à partir des données en cache : SIM, réseau et signal, données cellulaires (mode développeur), profil eSIM en cache, stockage SMS, APN et VoWiFi. Le renommage s'applique immédiatement, sans confirmation, car un surnom ne fait qu'étiqueter le profil. `/sms_list <device>` affiche l'historique des SMS enregistrés de l'appareil, cinq messages par page, du plus récent au plus ancien ; la consultation ne marque pas les messages comme lus.
 
 Le terminal web et Telegram partagent le routage USSD. Avec WiFi Calling activé, les requêtes utilisent IMS/USSI et renvoient une erreur d'attente jusqu'à l'enregistrement IMS, sans basculer sur AT+CUSD cellulaire. Avec WiFi Calling désactivé, les requêtes utilisent l'USSD cellulaire. Les réponses aux menus et les annulations restent liées à l'appareil et au dialogue d'origine. Les erreurs d'annulation sont signalées et conservent la session pour une nouvelle tentative ; un envoi incertain n'est jamais réémis automatiquement sur un autre canal.
 

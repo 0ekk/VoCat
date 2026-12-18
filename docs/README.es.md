@@ -325,12 +325,13 @@ Cuando las notificaciones de Telegram están habilitadas y tanto el Chat ID como
 /switch <device> <iccid>
 /wfc <device> <status|on|off|reconnect>
 /sms <device> <number> <message>
+/sms_list <device>
 /ussd <device> <code>
 /ussd_reply <session> <input>
 /ussd_cancel <session>
 ```
 
-La activación, desactivación, eliminación y descarga de perfiles y el envío de SMS usan botones de confirmación de un solo uso. `/esim <device>` abre un menú con botones Activar/Desactivar/Eliminar para cada perfil y un botón Descargar; una descarga acepta un código de activación `LPA:1$…` como texto o como foto de un código QR, con un código de confirmación opcional. `/status` muestra el estado completo de cada módem a partir de datos en caché: SIM, red y señal, datos móviles (modo desarrollador), perfil eSIM en caché, almacenamiento de SMS, APN y VoWiFi. El bot no expone el renombrado de eSIM.
+La activación, desactivación, eliminación y descarga de perfiles y el envío de SMS usan botones de confirmación de un solo uso. `/esim <device>` abre un menú con botones Activar/Desactivar/Renombrar/Eliminar para cada perfil y un botón Descargar; una descarga acepta un código de activación `LPA:1$…` como texto o como foto de un código QR, con un código de confirmación opcional. `/status` muestra el estado completo de cada módem a partir de datos en caché: SIM, red y señal, datos móviles (modo desarrollador), perfil eSIM en caché, almacenamiento de SMS, APN y VoWiFi. El renombrado se aplica de inmediato, sin confirmación, porque un apodo solo etiqueta el perfil. `/sms_list <device>` muestra el historial de SMS almacenado del dispositivo, cinco mensajes por página con el más reciente primero; consultarlo no marca los mensajes como leídos.
 
 El terminal web y Telegram comparten el enrutamiento USSD. Con WiFi Calling habilitado, las solicitudes utilizan IMS/USSI y devuelven un error de espera hasta que IMS se registre, sin recurrir a AT+CUSD celular. Con WiFi Calling deshabilitado, las solicitudes utilizan USSD celular. Las respuestas a los menús y las cancelaciones permanecen vinculadas al dispositivo y diálogo originales. Los errores de cancelación se reportan y conservan la sesión para reintentar; un envío incierto nunca se reenvía automáticamente por otra vía.
 

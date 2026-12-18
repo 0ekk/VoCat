@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/makiuchi-d/gozxing"
 	"github.com/makiuchi-d/gozxing/qrcode"
@@ -25,6 +26,8 @@ const (
 	telegramESIMDownloadTimeout = 5 * time.Minute
 	telegramMaxImageBytes       = 10 << 20
 	telegramMaxImagePixels      = 16 << 20
+	// SGP.22 limits a profile nickname to 64 characters.
+	telegramESIMNicknameRunes = 64
 )
 
 // esimCacheReader is implemented by device managers that keep the last
@@ -84,15 +87,20 @@ func (bot *telegramBot) sendESIMProfiles(ctx context.Context, config telegramRun
 			if token == "" {
 				continue
 			}
-			label := name + " · …" + tailDigits(profile.ICCID, 4)
+			short := "…" + tailDigits(profile.ICCID, 4)
+			label := name + " · " + short
+			rename := telegramButton("✏️ 改名 "+short, "es:"+token+":rename")
 			if profile.State == 1 {
-				rows = append(rows, []map[string]string{telegramButton(truncateTelegramButton("⛔ 禁用 "+label), "es:"+token+":disable")})
+				rows = append(rows,
+					[]map[string]string{telegramButton(truncateTelegramButton("⛔ 禁用 "+label), "es:"+token+":disable")},
+					[]map[string]string{rename},
+				)
 				continue
 			}
-			rows = append(rows, []map[string]string{
-				telegramButton(truncateTelegramButton("✅ 启用 "+label), "es:"+token+":enable"),
-				telegramButton("🗑 删除 …"+tailDigits(profile.ICCID, 4), "es:"+token+":delete"),
-			})
+			rows = append(rows,
+				[]map[string]string{telegramButton(truncateTelegramButton("✅ 启用 "+label), "es:"+token+":enable")},
+				[]map[string]string{rename, telegramButton("🗑 删除 "+short, "es:"+token+":delete")},
+			)
 		}
 		if token := menuToken("", group.AID); token != "" {
 			label := "⬇️ 下载新 Profile"
@@ -117,6 +125,11 @@ func (bot *telegramBot) dispatchESIMMenu(ctx context.Context, config telegramRun
 		bot.confirmESIMProfileAction(ctx, config, chatID, adminID, "esim_disable", action.DeviceID, action.TargetICCID)
 	case "delete":
 		bot.confirmESIMProfileAction(ctx, config, chatID, adminID, "esim_delete", action.DeviceID, action.TargetICCID)
+	case "rename":
+		bot.promptInput(ctx, config, telegramInputState{
+			Kind: "esim_nickname", DeviceID: action.DeviceID, ChatID: chatID, AdminID: adminID,
+			TargetICCID: action.TargetICCID, TargetAID: action.TargetAID,
+		}, fmt.Sprintf("请输入 Profile 的新名称（最多 %d 个字符）：\nICCID %s", telegramESIMNicknameRunes, action.TargetICCID))
 	case "download":
 		bot.promptInput(ctx, config, telegramInputState{
 			Kind: "esim_activation", DeviceID: action.DeviceID, ChatID: chatID, AdminID: adminID,
@@ -232,6 +245,37 @@ func (bot *telegramBot) executeESIMDelete(ctx context.Context, action telegramPe
 		lines = append(lines, "⚠️ "+result.Warning)
 	}
 	return strings.Join(lines, "\n"), nil
+}
+
+// handleESIMNicknameInput renames the profile right away: a nickname is
+// reversible and only labels the profile, so it needs no confirmation step.
+func (bot *telegramBot) handleESIMNicknameInput(ctx context.Context, config telegramRuntimeConfig, message *telegramMessage, state telegramInputState, value string) {
+	nickname := strings.Join(strings.Fields(value), " ")
+	if utf8.RuneCountInString(nickname) > telegramESIMNicknameRunes {
+		bot.sendText(ctx, config, message.Chat.ID, fmt.Sprintf("名称不能超过 %d 个字符，请重新输入：", telegramESIMNicknameRunes), telegramCancelInputKeyboard())
+		return
+	}
+	bot.clearInput(message.Chat.ID, message.From.ID)
+	action := telegramPendingAction{
+		Kind: "esim_rename", DeviceID: state.DeviceID, Argument: nickname,
+		TargetICCID: state.TargetICCID, TargetAID: state.TargetAID,
+		ChatID: message.Chat.ID, AdminID: message.From.ID, CreatedAt: time.Now(),
+	}
+	result, err := bot.executeESIMRename(ctx, action)
+	bot.finishAction(ctx, config, action, "telegram.esim.rename", result, err)
+}
+
+func (bot *telegramBot) executeESIMRename(ctx context.Context, action telegramPendingAction) (string, error) {
+	_, _, physicalID, err := bot.device(action.DeviceID)
+	if err != nil {
+		return "", err
+	}
+	operationContext, cancel := context.WithTimeout(ctx, telegramESIMChangeTimeout)
+	defer cancel()
+	if err := bot.server.devices.ESIMRenameProfile(operationContext, physicalID, action.TargetICCID, action.Argument, action.TargetAID); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("Profile 已改名为「%s」：%s", action.Argument, action.TargetICCID), nil
 }
 
 // handleESIMActivationInput accepts an activation code typed as text or

@@ -126,28 +126,28 @@ type PhoneAssociation struct {
 }
 
 type AutomaticTask struct {
-	ID           int64           `json:"id"`
-	Name         string          `json:"name"`
-	Enabled      bool            `json:"enabled"`
-	DeviceID     string          `json:"device_id"`
-	ProfileICCID string          `json:"profile_iccid"`
-	ProfileAID   string          `json:"profile_aid"`
-	TaskType     string          `json:"task_type"`
-	Environment  string          `json:"environment"`
-	IntervalDays int             `json:"interval_days"`
-	StartDate    string          `json:"start_date"`
-	RunTime      string          `json:"run_time"`
-	Timezone     string          `json:"timezone"`
-	Payload      json.RawMessage `json:"payload"`
-	RetryCount   int             `json:"retry_count"`
-	Notify       bool            `json:"notify"`
-	RevertProfile bool           `json:"revert_profile"`
-	NextRunAt    time.Time       `json:"next_run_at"`
-	LastRunAt    time.Time       `json:"last_run_at,omitempty"`
-	LastStatus   string          `json:"last_status"`
-	LastError    string          `json:"last_error"`
-	CreatedAt    time.Time       `json:"created_at"`
-	UpdatedAt    time.Time       `json:"updated_at"`
+	ID            int64           `json:"id"`
+	Name          string          `json:"name"`
+	Enabled       bool            `json:"enabled"`
+	DeviceID      string          `json:"device_id"`
+	ProfileICCID  string          `json:"profile_iccid"`
+	ProfileAID    string          `json:"profile_aid"`
+	TaskType      string          `json:"task_type"`
+	Environment   string          `json:"environment"`
+	IntervalDays  int             `json:"interval_days"`
+	StartDate     string          `json:"start_date"`
+	RunTime       string          `json:"run_time"`
+	Timezone      string          `json:"timezone"`
+	Payload       json.RawMessage `json:"payload"`
+	RetryCount    int             `json:"retry_count"`
+	Notify        bool            `json:"notify"`
+	RevertProfile bool            `json:"revert_profile"`
+	NextRunAt     time.Time       `json:"next_run_at"`
+	LastRunAt     time.Time       `json:"last_run_at,omitempty"`
+	LastStatus    string          `json:"last_status"`
+	LastError     string          `json:"last_error"`
+	CreatedAt     time.Time       `json:"created_at"`
+	UpdatedAt     time.Time       `json:"updated_at"`
 }
 
 type AutomaticTaskRun struct {
@@ -196,7 +196,17 @@ type SMSFilter struct {
 	Since     time.Time
 	Until     time.Time
 	BeforeID  int64
+	// OlderThan, when its ID is set, keeps only messages that come after it in
+	// the newest-first order of ListSMSMessages, for keyset pagination.
+	OlderThan SMSPosition
 	Limit     int
+}
+
+// SMSPosition is a message's place in the newest-first SMS order. Message
+// time and ID order differ when a modem sync stores an old message late.
+type SMSPosition struct {
+	Time time.Time
+	ID   int64
 }
 
 // SMSDeliveryReport is network evidence for one submitted SMS part. The
