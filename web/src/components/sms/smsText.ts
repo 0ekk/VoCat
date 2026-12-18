@@ -1,5 +1,6 @@
 import type { SMSContact, SMSMessage } from "../../types";
 import { tl, useI18n } from "../../lib/i18n";
+import { toTs } from "./threadPages";
 
 // Aggregated conversation row built from an SMSContact (mirrors the VoHive `Os` mapper).
 export interface SmsThread {
@@ -63,11 +64,6 @@ export function analyzeSmsEncoding(text: string): SmsEncodingInfo {
   return { encoding: "UCS2", parts: chars <= 70 ? 1 : Math.ceil(chars / 67), units: chars, unitName: "chars" };
 }
 
-export function toTs(value?: string | number | null): number {
-  const t = new Date(value as string).getTime();
-  return Number.isFinite(t) ? t : 0;
-}
-
 export function timeLabel(ts: number): string {
   return ts ? new Date(ts).toLocaleTimeString() : "";
 }
@@ -104,10 +100,6 @@ export function deriveThread(c: SMSContact): SmsThread {
 
 export function sortThreads(list: SmsThread[]): SmsThread[] {
   return [...list].sort((a, b) => b.lastTs - a.lastTs);
-}
-
-export function sortMessages(list: SMSMessage[]): SMSMessage[] {
-  return [...list].sort((a, b) => toTs(a.timestamp) - toTs(b.timestamp) || a.id - b.id);
 }
 
 export function filterThreads(list: SmsThread[], query: string): SmsThread[] {

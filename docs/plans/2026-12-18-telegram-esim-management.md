@@ -142,7 +142,8 @@ callback, device menu, input routing, help, `SMSBefore` on pending actions,
 target ICCID/AID on input state), `telegram_esim.go` (rename button, input
 handler, executor), `internal/store/models.go` and `sms.go`
 (`SMSPosition`, `OlderThan`), README files. The web thread endpoint's
-`before_id` cursor has the same ID-only limitation; it is unchanged here.
+`before_id` cursor had the same ID-only limitation; it is fixed in
+`docs/plans/2026-12-18-sms-thread-keyset-paging.md`.
 
 ## Implementation record
 

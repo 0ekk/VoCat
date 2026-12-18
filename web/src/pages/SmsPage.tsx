@@ -10,7 +10,6 @@ import {
   analyzeSmsEncoding,
   deriveThread,
   groupMessagesByDay,
-  sortMessages,
   sortThreads,
   type SmsActionTarget,
   type SmsThread,
@@ -22,6 +21,7 @@ import {
   resolveThreadHeaderMeta,
   resolveThreadSubscription,
 } from "../components/sms/smsSubscription";
+import { mergeNewestPage, sortMessages } from "../components/sms/threadPages";
 import {
   deleteMessage,
   deleteThread,
@@ -124,6 +124,8 @@ export default function SmsPage() {
   const deviceReqId = useRef(0);
   const contactReqId = useRef(0);
   const threadReqId = useRef(0);
+  // Device and thread key of the messages on screen.
+  const shownThreadRef = useRef("");
   const lpTimer = useRef<number | null>(null);
   const lpStart = useRef({ x: 0, y: 0 });
 
@@ -318,8 +320,17 @@ export default function SmsPage() {
     try {
       const list = sortMessages(await getThread(query));
       if (id !== threadReqId.current) return false;
-      setMessagesState(list);
-      setHasMoreState(list.length === THREAD_PAGE);
+      // Reloading the thread on screen (the 5 s poll, a refresh after sending)
+      // keeps the older pages loaded by scrolling up, and their hasMore state.
+      const view = `${device}|${thread.key}`;
+      const merged = shownThreadRef.current === view ? mergeNewestPage(messagesRef.current, list, THREAD_PAGE) : null;
+      shownThreadRef.current = view;
+      if (merged) {
+        setMessagesState(merged);
+      } else {
+        setMessagesState(list);
+        setHasMoreState(list.length === THREAD_PAGE);
+      }
       return true;
     } catch (e) {
       if (id !== threadReqId.current) return false;
@@ -466,6 +477,9 @@ export default function SmsPage() {
 			if (thread.iccid) query.iccid = thread.iccid;
 			else query.imsi = thread.imsi;
       const older = sortMessages(await getThread(query));
+      // Another thread or device may be on screen now, or a reload may have
+      // replaced the list; the page then no longer joins what is shown.
+      if (keyRef.current !== thread.key || deviceRef.current !== device || messagesRef.current[0] !== oldest) return;
       setMessagesState([...older, ...messagesRef.current]);
       setHasMoreState(older.length === THREAD_PAGE);
       requestAnimationFrame(() => {
@@ -556,6 +570,8 @@ export default function SmsPage() {
       try {
         const res = await deleteMessage(m.id);
         message.success(t("已删除短信"));
+        // The refresh below reloads only the newest page; older pages stay.
+        setMessagesState(messagesRef.current.filter((x) => x.id !== m.id));
         await refreshCurrent(false);
         if (res?.threadEmpty) clearSelection(true);
       } catch (e) {

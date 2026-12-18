@@ -1005,3 +1005,57 @@ func TestSyncModemSMSClearsStaleIncompleteMultipart(t *testing.T) {
 		t.Fatalf("stored messages = %#v, want one incomplete, non-notifiable row", stored)
 	}
 }
+
+func TestSMSThreadPagesByTimestampAndID(t *testing.T) {
+	ctx := context.Background()
+	database, err := store.Open(ctx, ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	// "one" is the oldest message but a late modem sync stores it last, so it
+	// has the highest ID of the thread.
+	for _, message := range []struct {
+		body string
+		at   int64
+	}{{"two", 1_700_000_200}, {"three", 1_700_000_300}, {"one", 1_700_000_100}} {
+		if _, err := database.SaveSMSMessage(ctx, store.SMSMessage{
+			MessageID: message.body, DeviceID: "ec20", IMSI: "imsi-a", Peer: "VOXI",
+			Direction: "inbound", Body: message.body, Timestamp: time.Unix(message.at, 0),
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	server := &Server{store: database, logger: testLogger()}
+	page := func(query string) []map[string]any {
+		t.Helper()
+		response := httptest.NewRecorder()
+		server.handleSMSThread(response, httptest.NewRequest(http.MethodGet, "/api/sms/thread?device_id=all&imsi=imsi-a&peer=VOXI&limit=1"+query, nil))
+		if response.Code != http.StatusOK {
+			t.Fatalf("status = %d, body = %s", response.Code, response.Body.String())
+		}
+		var envelope struct {
+			Data []map[string]any `json:"data"`
+		}
+		if err := json.Unmarshal(response.Body.Bytes(), &envelope); err != nil {
+			t.Fatal(err)
+		}
+		return envelope.Data
+	}
+
+	var bodies []string
+	query := ""
+	for range 5 {
+		messages := page(query)
+		if len(messages) == 0 {
+			break
+		}
+		oldest := messages[0]
+		bodies = append(bodies, oldest["body"].(string))
+		// The same cursor the web inbox sends: the oldest shown message.
+		query = "&before_ts=" + oldest["timestamp"].(string) + "&before_id=" + strconv.FormatInt(int64(oldest["id"].(float64)), 10)
+	}
+	if strings.Join(bodies, ",") != "three,two,one" {
+		t.Fatalf("pages = %v, want three,two,one", bodies)
+	}
+}

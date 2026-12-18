@@ -206,7 +206,14 @@ func (s *Server) handleSMSThread(w http.ResponseWriter, r *http.Request) {
 		filter.Peer = peer
 		filter.Limit = queryLimit(r, 100)
 		if beforeID, parseErr := strconv.ParseInt(strings.TrimSpace(r.URL.Query().Get("before_id")), 10, 64); parseErr == nil && beforeID > 0 {
-			filter.BeforeID = beforeID
+			// The inbox sends the oldest shown message's timestamp with its ID.
+			// Both together follow the list's (time, id) order; an ID alone
+			// skips a message that a modem sync stored after newer ones.
+			if beforeTime, timeErr := time.Parse(time.RFC3339, strings.TrimSpace(r.URL.Query().Get("before_ts"))); timeErr == nil {
+				filter.OlderThan = store.SMSPosition{Time: beforeTime, ID: beforeID}
+			} else {
+				filter.BeforeID = beforeID
+			}
 		}
 		messages, err := s.store.ListSMSMessages(r.Context(), filter)
 		if err != nil {
